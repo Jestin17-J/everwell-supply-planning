@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everwell — Supply Planning Workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#101A21; --ink-2:#3A4B56; --ink-3:#6C7E8A;
+  --paper:#E7ECEE; --panel:#FFFFFF; --panel-2:#F5F8F9;
+  --line:#D2DBDF; --line-2:#E4EBEE;
+  --teal:#0E7C7B; --teal-soft:#DCEDEC;
+  --amber:#B96A05; --amber-soft:#FAEEDC;
+  --red:#AF3325; --red-soft:#F8E4E1;
+  --violet:#584B8C; --violet-soft:#E8E5F2;
+  --radius:3px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.num{font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+
+/* ---------- shell ---------- */
+.top{
+  position:sticky; top:0; z-index:30;
+  display:flex; align-items:stretch; gap:0;
+  background:var(--ink); color:#fff; border-bottom:3px solid var(--teal);
+}
+.brand{padding:12px 20px; display:flex; flex-direction:column; justify-content:center; min-width:270px}
+.brand b{font-size:15px; font-weight:600; letter-spacing:.02em}
+.brand span{font-size:11px; color:#9FB3BC; letter-spacing:.14em; text-transform:uppercase; font-family:'IBM Plex Mono',monospace}
+.horizon{
+  display:flex; align-items:center; gap:22px; padding:0 20px; margin-left:auto; flex-wrap:wrap;
+}
+.hz{display:flex; flex-direction:column; justify-content:center; padding:10px 0}
+.hz i{font-style:normal; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#8AA3AD; font-family:'IBM Plex Mono',monospace}
+.hz b{font-size:13px; font-weight:500; font-family:'IBM Plex Mono',monospace}
+.hz b.on{color:#7FD8CE}
+
+.layout{display:flex; align-items:flex-start; min-height:calc(100vh - 64px)}
+nav.rail{
+  position:sticky; top:64px; width:250px; flex:0 0 250px; align-self:flex-start;
+  background:var(--panel); border-right:1px solid var(--line); min-height:calc(100vh - 64px); padding:14px 0;
+}
+.rail-h{font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-3); padding:8px 18px 6px; font-family:'IBM Plex Mono',monospace}
+.rail a{
+  display:block; padding:9px 18px; color:var(--ink-2); text-decoration:none; cursor:pointer;
+  border-left:3px solid transparent; font-size:13.5px;
+}
+.rail a small{display:block; color:var(--ink-3); font-size:11px; line-height:1.3}
+.rail a:hover{background:var(--panel-2); color:var(--ink)}
+.rail a.on{background:var(--teal-soft); border-left-color:var(--teal); color:var(--ink); font-weight:600}
+.rail a:focus-visible{outline:2px solid var(--teal); outline-offset:-2px}
+
+main{flex:1; padding:22px 26px 70px; min-width:0}
+.page-h{margin-bottom:18px}
+.page-h h1{margin:0 0 4px; font-size:23px; font-weight:600; letter-spacing:-.015em}
+.page-h p{margin:0; color:var(--ink-2); font-size:13.5px; max-width:82ch}
+
+/* ---------- panels ---------- */
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:18px; overflow:hidden}
+.panel > h2{
+  margin:0; padding:11px 14px; font-size:11px; letter-spacing:.15em; text-transform:uppercase;
+  border-bottom:1px solid var(--line-2); color:var(--ink-2); font-family:'IBM Plex Mono',monospace; font-weight:600;
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.panel > h2 em{font-style:normal; letter-spacing:0; text-transform:none; color:var(--ink-3); font-size:11.5px; font-weight:400; font-family:'Archivo',sans-serif}
+.pad{padding:14px}
+.grid{display:grid; gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* ---------- kpi ---------- */
+.kpi{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:13px 14px}
+.kpi i{font-style:normal; display:block; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3); font-family:'IBM Plex Mono',monospace}
+.kpi b{display:block; font-family:'IBM Plex Mono',monospace; font-size:26px; font-weight:500; letter-spacing:-.02em; margin:5px 0 2px}
+.kpi span{font-size:11.5px; color:var(--ink-2)}
+.kpi.alert{border-left:3px solid var(--red)} .kpi.alert b{color:var(--red)}
+.kpi.warn{border-left:3px solid var(--amber)} .kpi.warn b{color:var(--amber)}
+.kpi.good{border-left:3px solid var(--teal)}
+
+/* ---------- tables ---------- */
+table{border-collapse:collapse; width:100%; font-size:13px}
+th{
+  text-align:left; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3);
+  font-family:'IBM Plex Mono',monospace; font-weight:600; padding:8px 10px; border-bottom:1px solid var(--line);
+  background:var(--panel-2);
+}
+th.r{text-align:right}
+td{padding:7px 10px; border-bottom:1px solid var(--line-2); vertical-align:middle}
+tbody tr:hover{background:var(--panel-2)}
+tfoot td{font-weight:600; border-top:2px solid var(--line); border-bottom:none; background:var(--panel-2)}
+.scroll{overflow-x:auto; max-width:100%; -webkit-overflow-scrolling:touch}
+.sub{color:var(--ink-3); font-size:11.5px}
+
+/* ---------- pills ---------- */
+.pill{display:inline-block; padding:1.5px 7px; border-radius:10px; font-size:10.5px; font-weight:600;
+  font-family:'IBM Plex Mono',monospace; letter-spacing:.03em; white-space:nowrap}
+.p-ok{background:var(--teal-soft); color:#07524F}
+.p-warn{background:var(--amber-soft); color:#8A4E02}
+.p-bad{background:var(--red-soft); color:#8C271B}
+.p-mute{background:#E9EEF0; color:var(--ink-2)}
+.p-vio{background:var(--violet-soft); color:#3E3268}
+
+/* ---------- signature: coverage horizon ---------- */
+.cov{position:relative; height:16px; background:#F3F6F7; border:1px solid var(--line-2); border-radius:2px; min-width:158px; overflow:hidden}
+.cov-zone{position:absolute; left:0; top:0; bottom:0; background:repeating-linear-gradient(-45deg,
+  #E2C9C5 0 3px, #F3F6F7 3px 6px)}
+.cov-fill{position:absolute; left:0; top:0; bottom:0; background:var(--teal); opacity:.82}
+.cov-fill.warn{background:var(--amber)}
+.cov-fill.bad{background:var(--red)}
+.cov-ss{position:absolute; top:0; bottom:0; width:0; border-left:1px dashed var(--ink-3)}
+.cov-lt{position:absolute; top:-2px; bottom:-2px; width:2px; background:var(--ink)}
+.cov-lt::after{
+  content:''; position:absolute; top:-1px; left:-3px; width:8px; height:4px; background:var(--ink);
+  clip-path:polygon(0 0,100% 0,50% 100%);
+}
+.cov-wrap{display:flex; align-items:center; gap:9px}
+.cov-wrap span{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-2); white-space:nowrap}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:11.5px; color:var(--ink-2); padding:10px 14px; border-top:1px solid var(--line-2)}
+.legend b{font-weight:500}
+.swatch{display:inline-block; width:11px; height:11px; border-radius:2px; vertical-align:-1px; margin-right:5px}
+
+/* ---------- controls ---------- */
+.lever{display:flex; flex-direction:column; gap:5px; padding:11px 12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel-2)}
+.lever label{font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); font-family:'IBM Plex Mono',monospace}
+.lever .val{font-family:'IBM Plex Mono',monospace; font-size:17px; font-weight:500}
+.lever .val.chg{color:var(--violet)}
+.lever small{color:var(--ink-3); font-size:11px; line-height:1.35}
+input[type=range]{width:100%; accent-color:var(--violet); margin:2px 0}
+select,input[type=number],input[type=text]{
+  font-family:'IBM Plex Mono',monospace; font-size:13px; padding:5px 7px; border:1px solid var(--line);
+  border-radius:2px; background:var(--panel); color:var(--ink);
+}
+input[type=number]:focus,select:focus,input[type=text]:focus{outline:2px solid var(--teal); outline-offset:-1px}
+.cell-in{width:76px; text-align:right; border:1px solid transparent; background:transparent; padding:3px 5px}
+.cell-in:hover{border-color:var(--line)}
+.cell-in.edited{background:var(--violet-soft); border-color:#BDB4DB; font-weight:600}
+button{
+  font-family:'Archivo',sans-serif; font-size:12.5px; font-weight:600; padding:6px 12px; cursor:pointer;
+  border:1px solid var(--line); background:var(--panel); color:var(--ink-2); border-radius:2px;
+}
+button:hover{background:var(--panel-2); color:var(--ink)}
+button.primary{background:var(--ink); color:#fff; border-color:var(--ink)}
+button.primary:hover{background:#22333D}
+button:focus-visible{outline:2px solid var(--teal); outline-offset:1px}
+.btns{display:flex; gap:8px; flex-wrap:wrap}
+.note{font-size:12px; color:var(--ink-2); background:var(--panel-2); border-left:3px solid var(--line);
+  padding:9px 12px; margin:0}
+.note b{font-weight:600}
+
+/* charts */
+svg .grid-l{stroke:var(--line-2); stroke-width:1}
+svg .axis-t{fill:var(--ink-3); font-size:10px; font-family:'IBM Plex Mono',monospace}
+svg .lbl{fill:var(--ink-2); font-size:10px; font-family:'IBM Plex Mono',monospace}
+
+@media (max-width:1000px){
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:820px){
+  .layout{flex-direction:column; align-items:stretch}
+  nav.rail{position:static; width:100%; flex:none; min-height:0; border-right:none; border-bottom:1px solid var(--line);
+    display:flex; overflow-x:auto; padding:0}
+  .rail-h{display:none}
+  .rail a{white-space:nowrap; border-left:none; border-bottom:3px solid transparent; padding:11px 14px}
+  .rail a small{display:none}
+  .rail a.on{border-left:none; border-bottom-color:var(--teal)}
+  main{padding:16px 14px 60px}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .top{flex-direction:column}
+  .brand{min-width:0; padding:11px 14px 2px}
+  .horizon{margin-left:0; padding:0 14px 10px; gap:8px 18px}
+  .hz{padding:3px 0}
+  .panel > h2{flex-wrap:wrap}
+  .page-h h1{font-size:20px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .kpi,.panel{animation:rise .28s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+@media print{.rail,.top{display:none} .panel{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <b>Everwell Consumer Products</b>
+    <span>Supply Planning Workbench</span>
+  </div>
+  <div class="horizon" id="horizon"></div>
+</header>
+
+<div class="layout">
+  <nav class="rail" id="rail"></nav>
+  <main id="view"></main>
+</div>
+
+<script>
+const RAW = {"Materials":[{"Material ID":"RM-001","Material Description":"Ethanol 95%","Type":"Raw Material","UOM":"L","Primary Vendor":"V001","Unit Cost":1.25,"Lead Time Days":28,"MOQ":2500,"Safety Stock":4500,"Reorder Point":7000,"Storage":"Flammable","Shelf Life Months":24,"QC Required":"Yes","Critical":"Yes","Annual Demand":96000,"Annual Spend":120000},{"Material ID":"RM-002","Material Description":"Purified Water","Type":"Raw Material","UOM":"L","Primary Vendor":"Internal","Unit Cost":0.04,"Lead Time Days":0,"MOQ":0,"Safety Stock":8000,"Reorder Point":12000,"Storage":"Ambient","Shelf Life Months":1,"QC Required":"Yes","Critical":"Yes","Annual Demand":180000,"Annual Spend":7200},{"Material ID":"RM-003","Material Description":"Hydrogen Peroxide","Type":"Raw Material","UOM":"L","Primary Vendor":"V002","Unit Cost":1.65,"Lead Time Days":35,"MOQ":1000,"Safety Stock":800,"Reorder Point":1500,"Storage":"Controlled Ambient","Shelf Life Months":18,"QC Required":"Yes","Critical":"Yes","Annual Demand":12000,"Annual Spend":19800},{"Material ID":"RM-004","Material Description":"Glycerin USP","Type":"Raw Material","UOM":"kg","Primary Vendor":"V002","Unit Cost":2.15,"Lead Time Days":35,"MOQ":1000,"Safety Stock":900,"Reorder Point":1600,"Storage":"Ambient","Shelf Life Months":36,"QC Required":"Yes","Critical":"Yes","Annual Demand":14000,"Annual Spend":30100},{"Material ID":"RM-005","Material Description":"Carbomer","Type":"Raw Material","UOM":"kg","Primary Vendor":"V002","Unit Cost":8.4,"Lead Time Days":42,"MOQ":250,"Safety Stock":180,"Reorder Point":350,"Storage":"Dry Ambient","Shelf Life Months":36,"QC Required":"Yes","Critical":"No","Annual Demand":2600,"Annual Spend":21840},{"Material ID":"RM-006","Material Description":"Triethanolamine","Type":"Raw Material","UOM":"kg","Primary Vendor":"V002","Unit Cost":3.2,"Lead Time Days":35,"MOQ":500,"Safety Stock":220,"Reorder Point":400,"Storage":"Ambient","Shelf Life Months":24,"QC Required":"Yes","Critical":"No","Annual Demand":3200,"Annual Spend":10240},{"Material ID":"RM-007","Material Description":"Surfactant Base","Type":"Raw Material","UOM":"kg","Primary Vendor":"V002","Unit Cost":2.7,"Lead Time Days":35,"MOQ":1000,"Safety Stock":1000,"Reorder Point":1800,"Storage":"Ambient","Shelf Life Months":24,"QC Required":"Yes","Critical":"Yes","Annual Demand":24000,"Annual Spend":64800.0},{"Material ID":"RM-008","Material Description":"Aloe Extract","Type":"Raw Material","UOM":"kg","Primary Vendor":"V005","Unit Cost":11.5,"Lead Time Days":50,"MOQ":500,"Safety Stock":250,"Reorder Point":500,"Storage":"Cool Ambient","Shelf Life Months":24,"QC Required":"Yes","Critical":"No","Annual Demand":4200,"Annual Spend":48300},{"Material ID":"RM-009","Material Description":"Fresh Fragrance","Type":"Raw Material","UOM":"kg","Primary Vendor":"V005","Unit Cost":16,"Lead Time Days":50,"MOQ":100,"Safety Stock":100,"Reorder Point":180,"Storage":"Cool Ambient","Shelf Life Months":24,"QC Required":"Yes","Critical":"No","Annual Demand":1400,"Annual Spend":22400},{"Material ID":"RM-010","Material Description":"Preservative Blend","Type":"Raw Material","UOM":"kg","Primary Vendor":"V005","Unit Cost":9.8,"Lead Time Days":50,"MOQ":250,"Safety Stock":180,"Reorder Point":350,"Storage":"Ambient","Shelf Life Months":24,"QC Required":"Yes","Critical":"Yes","Annual Demand":2600,"Annual Spend":25480.0},{"Material ID":"PK-001","Material Description":"250 mL PET Bottle","Type":"Packaging","UOM":"EA","Primary Vendor":"V003","Unit Cost":0.24,"Lead Time Days":42,"MOQ":5000,"Safety Stock":10000,"Reorder Point":18000,"Storage":"Ambient","Shelf Life Months":60,"QC Required":"No","Critical":"Yes","Annual Demand":125000,"Annual Spend":30000},{"Material ID":"PK-002","Material Description":"500 mL PET Bottle","Type":"Packaging","UOM":"EA","Primary Vendor":"V003","Unit Cost":0.31,"Lead Time Days":42,"MOQ":5000,"Safety Stock":12000,"Reorder Point":22000,"Storage":"Ambient","Shelf Life Months":60,"QC Required":"No","Critical":"Yes","Annual Demand":165000,"Annual Spend":51150},{"Material ID":"PK-003","Material Description":"1 L HDPE Bottle","Type":"Packaging","UOM":"EA","Primary Vendor":"V003","Unit Cost":0.58,"Lead Time Days":49,"MOQ":5000,"Safety Stock":6000,"Reorder Point":10000,"Storage":"Ambient","Shelf Life Months":60,"QC Required":"No","Critical":"Yes","Annual Demand":62000,"Annual Spend":35960},{"Material ID":"PK-004","Material Description":"300 mL Pump Bottle","Type":"Packaging","UOM":"EA","Primary Vendor":"V003","Unit Cost":0.52,"Lead Time Days":42,"MOQ":5000,"Safety Stock":8000,"Reorder Point":14000,"Storage":"Ambient","Shelf Life Months":60,"QC Required":"No","Critical":"Yes","Annual Demand":80000,"Annual Spend":41600},{"Material ID":"PK-005","Material Description":"Pump Closure","Type":"Packaging","UOM":"EA","Primary Vendor":"V003","Unit Cost":0.19,"Lead Time Days":42,"MOQ":5000,"Safety Stock":12000,"Reorder Point":20000,"Storage":"Ambient","Shelf Life Months":60,"QC Required":"No","Critical":"Yes","Annual Demand":155000,"Annual Spend":29450},{"Material ID":"PK-006","Material Description":"Flip-top Closure","Type":"Packaging","UOM":"EA","Primary Vendor":"V003","Unit Cost":0.11,"Lead Time Days":42,"MOQ":5000,"Safety Stock":14000,"Reorder Point":24000,"Storage":"Ambient","Shelf Life Months":60,"QC Required":"No","Critical":"Yes","Annual Demand":200000,"Annual Spend":22000},{"Material ID":"PK-007","Material Description":"250 mL Product Label","Type":"Packaging","UOM":"EA","Primary Vendor":"V004","Unit Cost":0.065,"Lead Time Days":21,"MOQ":10000,"Safety Stock":12000,"Reorder Point":22000,"Storage":"Ambient","Shelf Life Months":36,"QC Required":"No","Critical":"No","Annual Demand":125000,"Annual Spend":8125},{"Material ID":"PK-008","Material Description":"500 mL Product Label","Type":"Packaging","UOM":"EA","Primary Vendor":"V004","Unit Cost":0.07,"Lead Time Days":21,"MOQ":10000,"Safety Stock":15000,"Reorder Point":26000,"Storage":"Ambient","Shelf Life Months":36,"QC Required":"No","Critical":"No","Annual Demand":165000,"Annual Spend":11550.0},{"Material ID":"PK-009","Material Description":"1 L Product Label","Type":"Packaging","UOM":"EA","Primary Vendor":"V004","Unit Cost":0.085,"Lead Time Days":21,"MOQ":10000,"Safety Stock":7000,"Reorder Point":12000,"Storage":"Ambient","Shelf Life Months":36,"QC Required":"No","Critical":"No","Annual Demand":62000,"Annual Spend":5270},{"Material ID":"PK-010","Material Description":"Corrugated Case 12-count","Type":"Packaging","UOM":"EA","Primary Vendor":"V006","Unit Cost":0.62,"Lead Time Days":18,"MOQ":2000,"Safety Stock":1800,"Reorder Point":3200,"Storage":"Ambient","Shelf Life Months":36,"QC Required":"No","Critical":"No","Annual Demand":36000,"Annual Spend":22320}],"Products_SKUs":[{"SKU":"FG-1001","Product Description":"EverClean Hand Sanitizer 250 mL","Family":"Hand Sanitizer","Pack Size":"250 mL","Case Pack":12,"List Price":3.49,"Labor Cost":0.28,"Overhead Cost":0.22,"Material Cost":0.717191,"Standard Cost":1.217191,"Gross Margin %":0.651235,"Batch Size":5000,"Shelf Life Months":24,"QC Required":"Yes","Status":"Active","Primary Warehouse":"WH-MFG"},{"SKU":"FG-1002","Product Description":"EverClean Hand Sanitizer 500 mL","Family":"Hand Sanitizer","Pack Size":"500 mL","Case Pack":12,"List Price":5.99,"Labor Cost":0.34,"Overhead Cost":0.26,"Material Cost":1.121158,"Standard Cost":1.721158,"Gross Margin %":0.712661,"Batch Size":4000,"Shelf Life Months":24,"QC Required":"Yes","Status":"Active","Primary Warehouse":"WH-MFG"},{"SKU":"FG-2001","Product Description":"EverGuard Surface Disinfectant 500 mL","Family":"Surface Disinfectant","Pack Size":"500 mL","Case Pack":12,"List Price":6.49,"Labor Cost":0.38,"Overhead Cost":0.3,"Material Cost":0.739399,"Standard Cost":1.419399,"Gross Margin %":0.781294,"Batch Size":4000,"Shelf Life Months":24,"QC Required":"Yes","Status":"Active","Primary Warehouse":"WH-MFG"},{"SKU":"FG-2002","Product Description":"EverGuard Surface Disinfectant 1 L","Family":"Surface Disinfectant","Pack Size":"1 L","Case Pack":12,"List Price":10.99,"Labor Cost":0.52,"Overhead Cost":0.43,"Material Cost":1.220848,"Standard Cost":2.170848,"Gross Margin %":0.802471,"Batch Size":2500,"Shelf Life Months":24,"QC Required":"Yes","Status":"Active","Primary Warehouse":"WH-MFG"},{"SKU":"FG-3001","Product Description":"EverSoft Aloe Hand Wash 300 mL","Family":"Hand Wash","Pack Size":"300 mL","Case Pack":12,"List Price":4.29,"Labor Cost":0.31,"Overhead Cost":0.25,"Material Cost":1.061524,"Standard Cost":1.621524,"Gross Margin %":0.622022,"Batch Size":4000,"Shelf Life Months":30,"QC Required":"Yes","Status":"Active","Primary Warehouse":"WH-MFG"},{"SKU":"FG-3002","Product Description":"EverSoft Aloe Hand Wash 500 mL","Family":"Hand Wash","Pack Size":"500 mL","Case Pack":12,"List Price":6.79,"Labor Cost":0.39,"Overhead Cost":0.32,"Material Cost":1.00039,"Standard Cost":1.71039,"Gross Margin %":0.748102,"Batch Size":3500,"Shelf Life Months":30,"QC Required":"Yes","Status":"Active","Primary Warehouse":"WH-MFG"}],"BOM":[{"SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Material ID":"RM-001","Material Description":"Ethanol 95%","Qty per Unit":0.175,"Unit Cost":1.25,"Extended Cost":0.223125,"Scrap %":0.02},{"SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Material ID":"RM-002","Material Description":"Purified Water","Qty per Unit":0.069,"Unit Cost":0.04,"Extended Cost":0.002815,"Scrap %":0.02},{"SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Material ID":"RM-003","Material Description":"Hydrogen Peroxide","Qty per Unit":0.001,"Unit Cost":1.65,"Extended Cost":0.001683,"Scrap %":0.02},{"SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Material ID":"RM-004","Material Description":"Glycerin USP","Qty per Unit":0.0035,"Unit Cost":2.15,"Extended Cost":0.007676,"Scrap %":0.02},{"SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Material ID":"RM-005","Material Description":"Carbomer","Qty per Unit":0.0012,"Unit Cost":8.4,"Extended Cost":0.010282,"Scrap %":0.02},{"SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Material ID":"RM-006","Material Description":"Triethanolamine","Qty per Unit":0.0008,"Unit Cost":3.2,"Extended Cost":0.002611,"Scrap %":0.02},{"SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Material ID":"PK-001","Material Description":"250 mL PET Bottle","Qty per Unit":1,"Unit Cost":0.24,"Extended Cost":0.2412,"Scrap %":0.005},{"SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Material ID":"PK-006","Material Description":"Flip-top Closure","Qty per Unit":1,"Unit Cost":0.11,"Extended Cost":0.11055,"Scrap %":0.005},{"SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Material ID":"PK-007","Material Description":"250 mL Product Label","Qty per Unit":1,"Unit Cost":0.065,"Extended Cost":0.065325,"Scrap %":0.005},{"SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Material ID":"PK-010","Material Description":"Corrugated Case 12-count","Qty per Unit":0.083333,"Unit Cost":0.62,"Extended Cost":0.051925,"Scrap %":0.005},{"SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Material ID":"RM-001","Material Description":"Ethanol 95%","Qty per Unit":0.35,"Unit Cost":1.25,"Extended Cost":0.44625,"Scrap %":0.02},{"SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Material ID":"RM-002","Material Description":"Purified Water","Qty per Unit":0.138,"Unit Cost":0.04,"Extended Cost":0.00563,"Scrap %":0.02},{"SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Material ID":"RM-003","Material Description":"Hydrogen Peroxide","Qty per Unit":0.002,"Unit Cost":1.65,"Extended Cost":0.003366,"Scrap %":0.02},{"SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Material ID":"RM-004","Material Description":"Glycerin USP","Qty per Unit":0.007,"Unit Cost":2.15,"Extended Cost":0.015351,"Scrap %":0.02},{"SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Material ID":"RM-005","Material Description":"Carbomer","Qty per Unit":0.0024,"Unit Cost":8.4,"Extended Cost":0.020563,"Scrap %":0.02},{"SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Material ID":"RM-006","Material Description":"Triethanolamine","Qty per Unit":0.0016,"Unit Cost":3.2,"Extended Cost":0.005222,"Scrap %":0.02},{"SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Material ID":"PK-002","Material Description":"500 mL PET Bottle","Qty per Unit":1,"Unit Cost":0.31,"Extended Cost":0.31155,"Scrap %":0.005},{"SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Material ID":"PK-005","Material Description":"Pump Closure","Qty per Unit":1,"Unit Cost":0.19,"Extended Cost":0.19095,"Scrap %":0.005},{"SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Material ID":"PK-008","Material Description":"500 mL Product Label","Qty per Unit":1,"Unit Cost":0.07,"Extended Cost":0.07035,"Scrap %":0.005},{"SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Material ID":"PK-010","Material Description":"Corrugated Case 12-count","Qty per Unit":0.083333,"Unit Cost":0.62,"Extended Cost":0.051925,"Scrap %":0.005},{"SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Material ID":"RM-002","Material Description":"Purified Water","Qty per Unit":0.44,"Unit Cost":0.04,"Extended Cost":0.017952,"Scrap %":0.02},{"SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Material ID":"RM-003","Material Description":"Hydrogen Peroxide","Qty per Unit":0.01,"Unit Cost":1.65,"Extended Cost":0.01683,"Scrap %":0.02},{"SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Material ID":"RM-007","Material Description":"Surfactant Base","Qty per Unit":0.045,"Unit Cost":2.7,"Extended Cost":0.12393,"Scrap %":0.02},{"SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Material ID":"RM-009","Material Description":"Fresh Fragrance","Qty per Unit":0.001,"Unit Cost":16,"Extended Cost":0.01632,"Scrap %":0.02},{"SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Material ID":"RM-010","Material Description":"Preservative Blend","Qty per Unit":0.002,"Unit Cost":9.8,"Extended Cost":0.019992,"Scrap %":0.02},{"SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Material ID":"PK-002","Material Description":"500 mL PET Bottle","Qty per Unit":1,"Unit Cost":0.31,"Extended Cost":0.31155,"Scrap %":0.005},{"SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Material ID":"PK-006","Material Description":"Flip-top Closure","Qty per Unit":1,"Unit Cost":0.11,"Extended Cost":0.11055,"Scrap %":0.005},{"SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Material ID":"PK-008","Material Description":"500 mL Product Label","Qty per Unit":1,"Unit Cost":0.07,"Extended Cost":0.07035,"Scrap %":0.005},{"SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Material ID":"PK-010","Material Description":"Corrugated Case 12-count","Qty per Unit":0.083333,"Unit Cost":0.62,"Extended Cost":0.051925,"Scrap %":0.005},{"SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Material ID":"RM-002","Material Description":"Purified Water","Qty per Unit":0.88,"Unit Cost":0.04,"Extended Cost":0.035904,"Scrap %":0.02},{"SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Material ID":"RM-003","Material Description":"Hydrogen Peroxide","Qty per Unit":0.02,"Unit Cost":1.65,"Extended Cost":0.03366,"Scrap %":0.02},{"SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Material ID":"RM-007","Material Description":"Surfactant Base","Qty per Unit":0.09,"Unit Cost":2.7,"Extended Cost":0.24786,"Scrap %":0.02},{"SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Material ID":"RM-009","Material Description":"Fresh Fragrance","Qty per Unit":0.002,"Unit Cost":16,"Extended Cost":0.03264,"Scrap %":0.02},{"SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Material ID":"RM-010","Material Description":"Preservative Blend","Qty per Unit":0.004,"Unit Cost":9.8,"Extended Cost":0.039984,"Scrap %":0.02},{"SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Material ID":"PK-003","Material Description":"1 L HDPE Bottle","Qty per Unit":1,"Unit Cost":0.58,"Extended Cost":0.5829,"Scrap %":0.005},{"SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Material ID":"PK-006","Material Description":"Flip-top Closure","Qty per Unit":1,"Unit Cost":0.11,"Extended Cost":0.11055,"Scrap %":0.005},{"SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Material ID":"PK-009","Material Description":"1 L Product Label","Qty per Unit":1,"Unit Cost":0.085,"Extended Cost":0.085425,"Scrap %":0.005},{"SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Material ID":"PK-010","Material Description":"Corrugated Case 12-count","Qty per Unit":0.083333,"Unit Cost":0.62,"Extended Cost":0.051925,"Scrap %":0.005},{"SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Material ID":"RM-002","Material Description":"Purified Water","Qty per Unit":0.24,"Unit Cost":0.04,"Extended Cost":0.009792,"Scrap %":0.02},{"SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Material ID":"RM-007","Material Description":"Surfactant Base","Qty per Unit":0.05,"Unit Cost":2.7,"Extended Cost":0.1377,"Scrap %":0.02},{"SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Material ID":"RM-008","Material Description":"Aloe Extract","Qty per Unit":0.004,"Unit Cost":11.5,"Extended Cost":0.04692,"Scrap %":0.02},{"SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Material ID":"RM-009","Material Description":"Fresh Fragrance","Qty per Unit":0.001,"Unit Cost":16,"Extended Cost":0.01632,"Scrap %":0.02},{"SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Material ID":"RM-010","Material Description":"Preservative Blend","Qty per Unit":0.002,"Unit Cost":9.8,"Extended Cost":0.019992,"Scrap %":0.02},{"SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Material ID":"PK-004","Material Description":"300 mL Pump Bottle","Qty per Unit":1,"Unit Cost":0.52,"Extended Cost":0.5226,"Scrap %":0.005},{"SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Material ID":"PK-005","Material Description":"Pump Closure","Qty per Unit":1,"Unit Cost":0.19,"Extended Cost":0.19095,"Scrap %":0.005},{"SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Material ID":"PK-007","Material Description":"250 mL Product Label","Qty per Unit":1,"Unit Cost":0.065,"Extended Cost":0.065325,"Scrap %":0.005},{"SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Material ID":"PK-010","Material Description":"Corrugated Case 12-count","Qty per Unit":0.083333,"Unit Cost":0.62,"Extended Cost":0.051925,"Scrap %":0.005},{"SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Material ID":"RM-002","Material Description":"Purified Water","Qty per Unit":0.4,"Unit Cost":0.04,"Extended Cost":0.01632,"Scrap %":0.02},{"SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Material ID":"RM-007","Material Description":"Surfactant Base","Qty per Unit":0.083,"Unit Cost":2.7,"Extended Cost":0.228582,"Scrap %":0.02},{"SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Material ID":"RM-008","Material Description":"Aloe Extract","Qty per Unit":0.0065,"Unit Cost":11.5,"Extended Cost":0.076245,"Scrap %":0.02},{"SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Material ID":"RM-009","Material Description":"Fresh Fragrance","Qty per Unit":0.0015,"Unit Cost":16,"Extended Cost":0.02448,"Scrap %":0.02},{"SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Material ID":"RM-010","Material Description":"Preservative Blend","Qty per Unit":0.003,"Unit Cost":9.8,"Extended Cost":0.029988,"Scrap %":0.02},{"SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Material ID":"PK-002","Material Description":"500 mL PET Bottle","Qty per Unit":1,"Unit Cost":0.31,"Extended Cost":0.31155,"Scrap %":0.005},{"SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Material ID":"PK-005","Material Description":"Pump Closure","Qty per Unit":1,"Unit Cost":0.19,"Extended Cost":0.19095,"Scrap %":0.005},{"SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Material ID":"PK-008","Material Description":"500 mL Product Label","Qty per Unit":1,"Unit Cost":0.07,"Extended Cost":0.07035,"Scrap %":0.005},{"SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Material ID":"PK-010","Material Description":"Corrugated Case 12-count","Qty per Unit":0.083333,"Unit Cost":0.62,"Extended Cost":0.051925,"Scrap %":0.005}],"Inventory":[{"Inventory ID":"INV001","Item ID":"FG-1001","Item Description":"EverClean Hand Sanitizer 250 mL","Item Type":"Finished Good","Warehouse":"WH-MFG","Lot Number":"L260701","Expiry Date":"2028-07-31","On Hand":18000,"Allocated":3500,"Quarantine":0,"Available":14500,"Unit Cost":1.217191,"Inventory Value":17649.27675,"Reorder Point":36650,"Status":"Below Reorder","Days to Expiry":729,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV002","Item ID":"FG-1001","Item Description":"EverClean Hand Sanitizer 250 mL","Item Type":"Finished Good","Warehouse":"WH-EAST","Lot Number":"L260615","Expiry Date":"2028-06-30","On Hand":9500,"Allocated":4200,"Quarantine":0,"Available":5300,"Unit Cost":1.217191,"Inventory Value":6451.11495,"Reorder Point":36650,"Status":"Below Reorder","Days to Expiry":698,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV003","Item ID":"FG-1002","Item Description":"EverClean Hand Sanitizer 500 mL","Item Type":"Finished Good","Warehouse":"WH-MFG","Lot Number":"L260625","Expiry Date":"2028-06-30","On Hand":14000,"Allocated":2500,"Quarantine":0,"Available":11500,"Unit Cost":1.721158,"Inventory Value":19793.317,"Reorder Point":28538,"Status":"Below Reorder","Days to Expiry":698,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV004","Item ID":"FG-1002","Item Description":"EverClean Hand Sanitizer 500 mL","Item Type":"Finished Good","Warehouse":"WH-WEST","Lot Number":"L260601","Expiry Date":"2028-05-31","On Hand":6200,"Allocated":5100,"Quarantine":0,"Available":1100,"Unit Cost":1.721158,"Inventory Value":1893.2738,"Reorder Point":28538,"Status":"Below Reorder","Days to Expiry":668,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV005","Item ID":"FG-2001","Item Description":"EverGuard Surface Disinfectant 500 mL","Item Type":"Finished Good","Warehouse":"WH-MFG","Lot Number":"L260710","Expiry Date":"2028-07-31","On Hand":12000,"Allocated":3400,"Quarantine":1200,"Available":7400,"Unit Cost":1.419399,"Inventory Value":10503.5526,"Reorder Point":25350,"Status":"Below Reorder","Days to Expiry":729,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV006","Item ID":"FG-2001","Item Description":"EverGuard Surface Disinfectant 500 mL","Item Type":"Finished Good","Warehouse":"WH-EAST","Lot Number":"L260620","Expiry Date":"2028-06-30","On Hand":5800,"Allocated":4100,"Quarantine":0,"Available":1700,"Unit Cost":1.419399,"Inventory Value":2412.9783,"Reorder Point":25350,"Status":"Below Reorder","Days to Expiry":698,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV007","Item ID":"FG-2002","Item Description":"EverGuard Surface Disinfectant 1 L","Item Type":"Finished Good","Warehouse":"WH-MFG","Lot Number":"L260705","Expiry Date":"2028-07-31","On Hand":4500,"Allocated":1600,"Quarantine":0,"Available":2900,"Unit Cost":2.170848,"Inventory Value":6295.4592,"Reorder Point":12288,"Status":"Below Reorder","Days to Expiry":729,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV008","Item ID":"FG-2002","Item Description":"EverGuard Surface Disinfectant 1 L","Item Type":"Finished Good","Warehouse":"WH-WEST","Lot Number":"L260530","Expiry Date":"2028-05-31","On Hand":1900,"Allocated":1700,"Quarantine":0,"Available":200,"Unit Cost":2.170848,"Inventory Value":434.1696,"Reorder Point":12288,"Status":"Below Reorder","Days to Expiry":668,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV009","Item ID":"FG-3001","Item Description":"EverSoft Aloe Hand Wash 300 mL","Item Type":"Finished Good","Warehouse":"WH-MFG","Lot Number":"L260712","Expiry Date":"2028-12-31","On Hand":10500,"Allocated":2600,"Quarantine":0,"Available":7900,"Unit Cost":1.621524,"Inventory Value":12810.0396,"Reorder Point":24138,"Status":"Below Reorder","Days to Expiry":882,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV010","Item ID":"FG-3001","Item Description":"EverSoft Aloe Hand Wash 300 mL","Item Type":"Finished Good","Warehouse":"WH-EAST","Lot Number":"L260630","Expiry Date":"2028-11-30","On Hand":4800,"Allocated":3900,"Quarantine":0,"Available":900,"Unit Cost":1.621524,"Inventory Value":1459.3716,"Reorder Point":24138,"Status":"Below Reorder","Days to Expiry":851,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV011","Item ID":"FG-3002","Item Description":"EverSoft Aloe Hand Wash 500 mL","Item Type":"Finished Good","Warehouse":"WH-MFG","Lot Number":"L260708","Expiry Date":"2028-12-31","On Hand":9200,"Allocated":2200,"Quarantine":0,"Available":7000,"Unit Cost":1.71039,"Inventory Value":11972.73,"Reorder Point":18563,"Status":"Below Reorder","Days to Expiry":882,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV012","Item ID":"FG-3002","Item Description":"EverSoft Aloe Hand Wash 500 mL","Item Type":"Finished Good","Warehouse":"WH-WEST","Lot Number":"L260610","Expiry Date":"2028-10-31","On Hand":3300,"Allocated":2900,"Quarantine":0,"Available":400,"Unit Cost":1.71039,"Inventory Value":684.156,"Reorder Point":18563,"Status":"Below Reorder","Days to Expiry":821,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV013","Item ID":"RM-001","Item Description":"Ethanol 95%","Item Type":"Raw Material","Warehouse":"WH-MFG","Lot Number":"E260515","Expiry Date":"2028-05-31","On Hand":11200,"Allocated":5200,"Quarantine":800,"Available":5200,"Unit Cost":1.25,"Inventory Value":6500,"Reorder Point":7000,"Status":"Below Reorder","Days to Expiry":668,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV014","Item ID":"RM-002","Item Description":"Purified Water","Item Type":"Raw Material","Warehouse":"WH-MFG","Lot Number":"PW260720","Expiry Date":"2026-08-20","On Hand":16000,"Allocated":7200,"Quarantine":0,"Available":8800,"Unit Cost":0.04,"Inventory Value":352,"Reorder Point":12000,"Status":"Below Reorder","Days to Expiry":18,"Recommended Action":"Use / Review Expiry"},{"Inventory ID":"INV015","Item ID":"RM-003","Item Description":"Hydrogen Peroxide","Item Type":"Raw Material","Warehouse":"WH-MFG","Lot Number":"HP260315","Expiry Date":"2027-09-30","On Hand":2200,"Allocated":950,"Quarantine":500,"Available":750,"Unit Cost":1.65,"Inventory Value":1237.5,"Reorder Point":1500,"Status":"Below Reorder","Days to Expiry":424,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV016","Item ID":"RM-004","Item Description":"Glycerin USP","Item Type":"Raw Material","Warehouse":"WH-MFG","Lot Number":"GL260420","Expiry Date":"2029-04-30","On Hand":2400,"Allocated":1100,"Quarantine":0,"Available":1300,"Unit Cost":2.15,"Inventory Value":2795,"Reorder Point":1600,"Status":"Below Reorder","Days to Expiry":1002,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV017","Item ID":"RM-005","Item Description":"Carbomer","Item Type":"Raw Material","Warehouse":"WH-MFG","Lot Number":"CB260105","Expiry Date":"2029-01-31","On Hand":420,"Allocated":200,"Quarantine":0,"Available":220,"Unit Cost":8.4,"Inventory Value":1848,"Reorder Point":350,"Status":"Below Reorder","Days to Expiry":913,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV018","Item ID":"RM-006","Item Description":"Triethanolamine","Item Type":"Raw Material","Warehouse":"WH-MFG","Lot Number":"TE260211","Expiry Date":"2028-02-29","On Hand":510,"Allocated":280,"Quarantine":0,"Available":230,"Unit Cost":3.2,"Inventory Value":736,"Reorder Point":400,"Status":"Below Reorder","Days to Expiry":576,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV019","Item ID":"RM-007","Item Description":"Surfactant Base","Item Type":"Raw Material","Warehouse":"WH-MFG","Lot Number":"SF260601","Expiry Date":"2028-06-30","On Hand":3100,"Allocated":1850,"Quarantine":0,"Available":1250,"Unit Cost":2.7,"Inventory Value":3375,"Reorder Point":1800,"Status":"Below Reorder","Days to Expiry":698,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV020","Item ID":"RM-008","Item Description":"Aloe Extract","Item Type":"Raw Material","Warehouse":"WH-MFG","Lot Number":"AL260301","Expiry Date":"2028-03-31","On Hand":690,"Allocated":380,"Quarantine":80,"Available":230,"Unit Cost":11.5,"Inventory Value":2645,"Reorder Point":500,"Status":"Below Reorder","Days to Expiry":607,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV021","Item ID":"RM-009","Item Description":"Fresh Fragrance","Item Type":"Raw Material","Warehouse":"WH-MFG","Lot Number":"FR260215","Expiry Date":"2028-02-29","On Hand":235,"Allocated":160,"Quarantine":0,"Available":75,"Unit Cost":16,"Inventory Value":1200,"Reorder Point":180,"Status":"Below Reorder","Days to Expiry":576,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV022","Item ID":"RM-010","Item Description":"Preservative Blend","Item Type":"Raw Material","Warehouse":"WH-MFG","Lot Number":"PR260510","Expiry Date":"2028-05-31","On Hand":570,"Allocated":260,"Quarantine":120,"Available":190,"Unit Cost":9.8,"Inventory Value":1862.0,"Reorder Point":350,"Status":"Below Reorder","Days to Expiry":668,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV023","Item ID":"PK-001","Item Description":"250 mL PET Bottle","Item Type":"Packaging","Warehouse":"WH-MFG","Lot Number":"P2501A","Expiry Date":"2031-01-31","On Hand":26500,"Allocated":15000,"Quarantine":0,"Available":11500,"Unit Cost":0.24,"Inventory Value":2760,"Reorder Point":18000,"Status":"Below Reorder","Days to Expiry":1643,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV024","Item ID":"PK-002","Item Description":"500 mL PET Bottle","Item Type":"Packaging","Warehouse":"WH-MFG","Lot Number":"P2502A","Expiry Date":"2031-01-31","On Hand":19800,"Allocated":13500,"Quarantine":0,"Available":6300,"Unit Cost":0.31,"Inventory Value":1953,"Reorder Point":22000,"Status":"Below Reorder","Days to Expiry":1643,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV025","Item ID":"PK-003","Item Description":"1 L HDPE Bottle","Item Type":"Packaging","Warehouse":"WH-MFG","Lot Number":"P2503A","Expiry Date":"2031-01-31","On Hand":9800,"Allocated":4300,"Quarantine":0,"Available":5500,"Unit Cost":0.58,"Inventory Value":3190,"Reorder Point":10000,"Status":"Below Reorder","Days to Expiry":1643,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV026","Item ID":"PK-004","Item Description":"300 mL Pump Bottle","Item Type":"Packaging","Warehouse":"WH-MFG","Lot Number":"P2504A","Expiry Date":"2031-01-31","On Hand":15600,"Allocated":8400,"Quarantine":0,"Available":7200,"Unit Cost":0.52,"Inventory Value":3744,"Reorder Point":14000,"Status":"Below Reorder","Days to Expiry":1643,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV027","Item ID":"PK-005","Item Description":"Pump Closure","Item Type":"Packaging","Warehouse":"WH-MFG","Lot Number":"P2505A","Expiry Date":"2031-01-31","On Hand":28000,"Allocated":20500,"Quarantine":0,"Available":7500,"Unit Cost":0.19,"Inventory Value":1425,"Reorder Point":20000,"Status":"Below Reorder","Days to Expiry":1643,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV028","Item ID":"PK-006","Item Description":"Flip-top Closure","Item Type":"Packaging","Warehouse":"WH-MFG","Lot Number":"P2506A","Expiry Date":"2031-01-31","On Hand":32000,"Allocated":21800,"Quarantine":0,"Available":10200,"Unit Cost":0.11,"Inventory Value":1122,"Reorder Point":24000,"Status":"Below Reorder","Days to Expiry":1643,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV029","Item ID":"PK-007","Item Description":"250 mL Product Label","Item Type":"Packaging","Warehouse":"WH-MFG","Lot Number":"LB2601","Expiry Date":"2029-01-31","On Hand":30500,"Allocated":18200,"Quarantine":0,"Available":12300,"Unit Cost":0.065,"Inventory Value":799.5,"Reorder Point":22000,"Status":"Below Reorder","Days to Expiry":913,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV030","Item ID":"PK-008","Item Description":"500 mL Product Label","Item Type":"Packaging","Warehouse":"WH-MFG","Lot Number":"LB2602","Expiry Date":"2029-01-31","On Hand":23800,"Allocated":17700,"Quarantine":0,"Available":6100,"Unit Cost":0.07,"Inventory Value":427.0,"Reorder Point":26000,"Status":"Below Reorder","Days to Expiry":913,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV031","Item ID":"PK-009","Item Description":"1 L Product Label","Item Type":"Packaging","Warehouse":"WH-MFG","Lot Number":"LB2603","Expiry Date":"2029-01-31","On Hand":12000,"Allocated":5900,"Quarantine":0,"Available":6100,"Unit Cost":0.085,"Inventory Value":518.5,"Reorder Point":12000,"Status":"Below Reorder","Days to Expiry":913,"Recommended Action":"Create Replenishment"},{"Inventory ID":"INV032","Item ID":"PK-010","Item Description":"Corrugated Case 12-count","Item Type":"Packaging","Warehouse":"WH-MFG","Lot Number":"CS2604","Expiry Date":"2029-04-30","On Hand":4100,"Allocated":2500,"Quarantine":0,"Available":1600,"Unit Cost":0.62,"Inventory Value":992,"Reorder Point":3200,"Status":"Below Reorder","Days to Expiry":1002,"Recommended Action":"Create Replenishment"}],"Purchase_Orders":[{"PO Number":"PO-260801","Vendor ID":"V001","Vendor Name":"Allegheny Ethanol Supply","Order Date":"2026-07-01","Expected Date":"2026-08-02","Material ID":"RM-001","Material":"Ethanol 95%","Ordered Qty":8000,"Received Qty":3000,"Open Qty":5000,"Unit Cost":1.25,"Open Value":6250,"Status":"Partially Received","Buyer":"Owen Clark","QC Required":"Yes","Days Late":0,"Recommended Action":"Plan QC Receipt"},{"PO Number":"PO-260802","Vendor ID":"V002","Vendor Name":"PureChem Ingredients","Order Date":"2026-06-25","Expected Date":"2026-08-05","Material ID":"RM-004","Material":"Glycerin USP","Ordered Qty":2500,"Received Qty":0,"Open Qty":2500,"Unit Cost":2.15,"Open Value":5375,"Status":"Sent","Buyer":"Owen Clark","QC Required":"Yes","Days Late":0,"Recommended Action":"Plan QC Receipt"},{"PO Number":"PO-260803","Vendor ID":"V003","Vendor Name":"PackRight Plastics","Order Date":"2026-06-20","Expected Date":"2026-08-01","Material ID":"PK-002","Material":"500 mL PET Bottle","Ordered Qty":30000,"Received Qty":0,"Open Qty":30000,"Unit Cost":0.31,"Open Value":9300,"Status":"Sent","Buyer":"Owen Clark","QC Required":"No","Days Late":1,"Recommended Action":"Expedite Vendor"},{"PO Number":"PO-260804","Vendor ID":"V004","Vendor Name":"LabelWorks USA","Order Date":"2026-07-10","Expected Date":"2026-08-03","Material ID":"PK-008","Material":"500 mL Product Label","Ordered Qty":40000,"Received Qty":0,"Open Qty":40000,"Unit Cost":0.07,"Open Value":2800.0,"Status":"Approved","Buyer":"Owen Clark","QC Required":"No","Days Late":0,"Recommended Action":"Monitor"},{"PO Number":"PO-260805","Vendor ID":"V005","Vendor Name":"GreenExtract Botanicals","Order Date":"2026-06-10","Expected Date":"2026-07-30","Material ID":"RM-008","Material":"Aloe Extract","Ordered Qty":1000,"Received Qty":0,"Open Qty":1000,"Unit Cost":11.5,"Open Value":11500,"Status":"Sent","Buyer":"Noah Wilson","QC Required":"Yes","Days Late":3,"Recommended Action":"Expedite Vendor"},{"PO Number":"PO-260806","Vendor ID":"V006","Vendor Name":"National Corrugated","Order Date":"2026-07-15","Expected Date":"2026-08-04","Material ID":"PK-010","Material":"Corrugated Case 12-count","Ordered Qty":5000,"Received Qty":0,"Open Qty":5000,"Unit Cost":0.62,"Open Value":3100,"Status":"Sent","Buyer":"Owen Clark","QC Required":"No","Days Late":0,"Recommended Action":"Monitor"},{"PO Number":"PO-260807","Vendor ID":"V002","Vendor Name":"PureChem Ingredients","Order Date":"2026-07-01","Expected Date":"2026-08-08","Material ID":"RM-007","Material":"Surfactant Base","Ordered Qty":6000,"Received Qty":0,"Open Qty":6000,"Unit Cost":2.7,"Open Value":16200.0,"Status":"Approved","Buyer":"Owen Clark","QC Required":"Yes","Days Late":0,"Recommended Action":"Plan QC Receipt"},{"PO Number":"PO-260808","Vendor ID":"V003","Vendor Name":"PackRight Plastics","Order Date":"2026-07-05","Expected Date":"2026-08-16","Material ID":"PK-001","Material":"250 mL PET Bottle","Ordered Qty":25000,"Received Qty":0,"Open Qty":25000,"Unit Cost":0.24,"Open Value":6000,"Status":"Approved","Buyer":"Owen Clark","QC Required":"No","Days Late":0,"Recommended Action":"Monitor"},{"PO Number":"PO-260809","Vendor ID":"V002","Vendor Name":"PureChem Ingredients","Order Date":"2026-07-06","Expected Date":"2026-08-10","Material ID":"RM-003","Material":"Hydrogen Peroxide","Ordered Qty":2500,"Received Qty":0,"Open Qty":2500,"Unit Cost":1.65,"Open Value":4125,"Status":"Sent","Buyer":"Owen Clark","QC Required":"Yes","Days Late":0,"Recommended Action":"Plan QC Receipt"},{"PO Number":"PO-260810","Vendor ID":"V004","Vendor Name":"LabelWorks USA","Order Date":"2026-07-15","Expected Date":"2026-08-06","Material ID":"PK-007","Material":"250 mL Product Label","Ordered Qty":30000,"Received Qty":0,"Open Qty":30000,"Unit Cost":0.065,"Open Value":1950,"Status":"Pending Approval","Buyer":"Owen Clark","QC Required":"No","Days Late":0,"Recommended Action":"Approve PO"},{"PO Number":"PO-260811","Vendor ID":"V005","Vendor Name":"GreenExtract Botanicals","Order Date":"2026-07-02","Expected Date":"2026-08-22","Material ID":"RM-010","Material":"Preservative Blend","Ordered Qty":800,"Received Qty":0,"Open Qty":800,"Unit Cost":9.8,"Open Value":7840.0,"Status":"Approved","Buyer":"Noah Wilson","QC Required":"Yes","Days Late":0,"Recommended Action":"Plan QC Receipt"},{"PO Number":"PO-260812","Vendor ID":"V003","Vendor Name":"PackRight Plastics","Order Date":"2026-07-08","Expected Date":"2026-08-25","Material ID":"PK-005","Material":"Pump Closure","Ordered Qty":35000,"Received Qty":0,"Open Qty":35000,"Unit Cost":0.19,"Open Value":6650,"Status":"Approved","Buyer":"Owen Clark","QC Required":"No","Days Late":0,"Recommended Action":"Monitor"}],"Vendors":[{"Vendor ID":"V001","Vendor Name":"Allegheny Ethanol Supply","Category":"Raw Material","Primary Contact":"Carla Reed","Email":"carla@demo-supplier.com","Phone":"412-555-1001","Payment Terms":"Net 30","Lead Time Days":28,"Minimum Order":2500,"Quality Rating":4.7,"Delivery Rating":4.4,"Overall Rating":4.55,"Approved":"Yes","Annual Spend":420000},{"Vendor ID":"V002","Vendor Name":"PureChem Ingredients","Category":"Raw Material","Primary Contact":"Dev Singh","Email":"dev@demo-supplier.com","Phone":"732-555-1022","Payment Terms":"Net 45","Lead Time Days":35,"Minimum Order":1000,"Quality Rating":4.5,"Delivery Rating":4.2,"Overall Rating":4.35,"Approved":"Yes","Annual Spend":285000},{"Vendor ID":"V003","Vendor Name":"PackRight Plastics","Category":"Packaging","Primary Contact":"Megan Cole","Email":"megan@demo-supplier.com","Phone":"614-555-1402","Payment Terms":"Net 30","Lead Time Days":42,"Minimum Order":5000,"Quality Rating":4.2,"Delivery Rating":3.8,"Overall Rating":4,"Approved":"Yes","Annual Spend":360000},{"Vendor ID":"V004","Vendor Name":"LabelWorks USA","Category":"Packaging","Primary Contact":"Tom Alvarez","Email":"tom@demo-supplier.com","Phone":"216-555-1844","Payment Terms":"Net 30","Lead Time Days":21,"Minimum Order":10000,"Quality Rating":4.6,"Delivery Rating":4.6,"Overall Rating":4.6,"Approved":"Yes","Annual Spend":145000},{"Vendor ID":"V005","Vendor Name":"GreenExtract Botanicals","Category":"Raw Material","Primary Contact":"Anita Rao","Email":"anita@demo-supplier.com","Phone":"312-555-2205","Payment Terms":"Net 45","Lead Time Days":50,"Minimum Order":500,"Quality Rating":4.8,"Delivery Rating":4.1,"Overall Rating":4.45,"Approved":"Yes","Annual Spend":98000},{"Vendor ID":"V006","Vendor Name":"National Corrugated","Category":"Packaging","Primary Contact":"Paul Kim","Email":"paul@demo-supplier.com","Phone":"724-555-0880","Payment Terms":"Net 30","Lead Time Days":18,"Minimum Order":2000,"Quality Rating":4.3,"Delivery Rating":4.5,"Overall Rating":4.4,"Approved":"Yes","Annual Spend":112000},{"Vendor ID":"V007","Vendor Name":"Keystone Freight Services","Category":"Logistics","Primary Contact":"Angela Stone","Email":"angela@demo-logistics.com","Phone":"412-555-1500","Payment Terms":"Net 30","Lead Time Days":3,"Minimum Order":0,"Quality Rating":4.1,"Delivery Rating":4,"Overall Rating":4.05,"Approved":"Yes","Annual Spend":210000},{"Vendor ID":"V008","Vendor Name":"CloudCore IT Services","Category":"IT Services","Primary Contact":"Brian Ford","Email":"brian@demo-it.com","Phone":"800-555-9182","Payment Terms":"Net 15","Lead Time Days":7,"Minimum Order":0,"Quality Rating":4.4,"Delivery Rating":4.7,"Overall Rating":4.55,"Approved":"Yes","Annual Spend":84000},{"Vendor ID":"V009","Vendor Name":"Precision Lab Supplies","Category":"Laboratory","Primary Contact":"Leena Shah","Email":"leena@demo-lab.com","Phone":"215-555-5501","Payment Terms":"Net 30","Lead Time Days":14,"Minimum Order":500,"Quality Rating":4.7,"Delivery Rating":4.3,"Overall Rating":4.5,"Approved":"Yes","Annual Spend":132000},{"Vendor ID":"V010","Vendor Name":"Metro Facility Services","Category":"Facilities","Primary Contact":"Kevin Ross","Email":"kevin@demo-facility.com","Phone":"412-555-3333","Payment Terms":"Net 30","Lead Time Days":5,"Minimum Order":0,"Quality Rating":4,"Delivery Rating":4.1,"Overall Rating":4.05,"Approved":"Yes","Annual Spend":96000}],"Warehouses":[{"Warehouse ID":"WH-MFG","Warehouse Name":"Pittsburgh Manufacturing Warehouse","Type":"Manufacturing","City":"Pittsburgh","State":"PA","Manager":"Isabella Moore","Capacity Pallets":900,"Used Pallets":690,"Utilization %":0.766667,"Monthly Cost":30000,"Temperature":"Ambient / Controlled","Primary Use":"Raw materials, WIP and finished goods"},{"Warehouse ID":"WH-EAST","Warehouse Name":"Eastern Distribution Center","Type":"Distribution","City":"Harrisburg","State":"PA","Manager":"James Nelson","Capacity Pallets":600,"Used Pallets":408,"Utilization %":0.68,"Monthly Cost":15000,"Temperature":"Ambient","Primary Use":"East and Midwest customers"},{"Warehouse ID":"WH-WEST","Warehouse Name":"Western Distribution Center","Type":"Distribution","City":"Reno","State":"NV","Manager":"Third-party onsite lead","Capacity Pallets":450,"Used Pallets":356,"Utilization %":0.791111,"Monthly Cost":18000,"Temperature":"Ambient","Primary Use":"West Coast customers"}],"Forecast":[{"Month":"2026-08-01","SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Base Forecast Units":42000,"Final Forecast Units":42000,"Unit Price":3.49,"Forecast Revenue":146580,"Standard Cost":1.217191,"Forecast COGS":53678.14515,"Gross Margin":92901.85485},{"Month":"2026-08-01","SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Base Forecast Units":32800,"Final Forecast Units":32800,"Unit Price":5.99,"Forecast Revenue":196472,"Standard Cost":1.721158,"Forecast COGS":59276.68152,"Gross Margin":137195.31848},{"Month":"2026-08-01","SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Base Forecast Units":28800,"Final Forecast Units":28800,"Unit Price":6.49,"Forecast Revenue":186912,"Standard Cost":1.419399,"Forecast COGS":42922.62576,"Gross Margin":143989.37424},{"Month":"2026-08-01","SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Base Forecast Units":14000,"Final Forecast Units":14000,"Unit Price":10.99,"Forecast Revenue":153860,"Standard Cost":2.170848,"Forecast COGS":31911.4656,"Gross Margin":121948.5344},{"Month":"2026-08-01","SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Base Forecast Units":27200,"Final Forecast Units":27200,"Unit Price":4.29,"Forecast Revenue":116688,"Standard Cost":1.621524,"Forecast COGS":46310.72544,"Gross Margin":70377.27456},{"Month":"2026-08-01","SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Base Forecast Units":20800,"Final Forecast Units":20800,"Unit Price":6.79,"Forecast Revenue":141232,"Standard Cost":1.71039,"Forecast COGS":37354.9176,"Gross Margin":103877.0824},{"Month":"2026-09-01","SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Base Forecast Units":44000,"Final Forecast Units":44000,"Unit Price":3.49,"Forecast Revenue":153560,"Standard Cost":1.217191,"Forecast COGS":56234.2473,"Gross Margin":97325.7527},{"Month":"2026-09-01","SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Base Forecast Units":34400,"Final Forecast Units":34400,"Unit Price":5.99,"Forecast Revenue":206056,"Standard Cost":1.721158,"Forecast COGS":62168.22696,"Gross Margin":143887.77304},{"Month":"2026-09-01","SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Base Forecast Units":30400,"Final Forecast Units":30400,"Unit Price":6.49,"Forecast Revenue":197296,"Standard Cost":1.419399,"Forecast COGS":45307.21608,"Gross Margin":151988.78392},{"Month":"2026-09-01","SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Base Forecast Units":14800,"Final Forecast Units":14800,"Unit Price":10.99,"Forecast Revenue":162652,"Standard Cost":2.170848,"Forecast COGS":33734.97792,"Gross Margin":128917.02208},{"Month":"2026-09-01","SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Base Forecast Units":28000,"Final Forecast Units":28000,"Unit Price":4.29,"Forecast Revenue":120120,"Standard Cost":1.621524,"Forecast COGS":47672.8056,"Gross Margin":72447.1944},{"Month":"2026-09-01","SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Base Forecast Units":21400,"Final Forecast Units":21400,"Unit Price":6.79,"Forecast Revenue":145306,"Standard Cost":1.71039,"Forecast COGS":38432.4633,"Gross Margin":106873.5367},{"Month":"2026-10-01","SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Base Forecast Units":48000,"Final Forecast Units":48000,"Unit Price":3.49,"Forecast Revenue":167520,"Standard Cost":1.217191,"Forecast COGS":61346.4516,"Gross Margin":106173.5484},{"Month":"2026-10-01","SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Base Forecast Units":37200,"Final Forecast Units":37200,"Unit Price":5.99,"Forecast Revenue":222828,"Standard Cost":1.721158,"Forecast COGS":67228.43148,"Gross Margin":155599.56852},{"Month":"2026-10-01","SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Base Forecast Units":32400,"Final Forecast Units":32400,"Unit Price":6.49,"Forecast Revenue":210276,"Standard Cost":1.419399,"Forecast COGS":48287.95398,"Gross Margin":161988.04602},{"Month":"2026-10-01","SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Base Forecast Units":15800,"Final Forecast Units":15800,"Unit Price":10.99,"Forecast Revenue":173642,"Standard Cost":2.170848,"Forecast COGS":36014.36832,"Gross Margin":137627.63168},{"Month":"2026-10-01","SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Base Forecast Units":29600,"Final Forecast Units":29600,"Unit Price":4.29,"Forecast Revenue":126984,"Standard Cost":1.621524,"Forecast COGS":50396.96592,"Gross Margin":76587.03408},{"Month":"2026-10-01","SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Base Forecast Units":22200,"Final Forecast Units":22200,"Unit Price":6.79,"Forecast Revenue":150738,"Standard Cost":1.71039,"Forecast COGS":39869.1909,"Gross Margin":110868.8091},{"Month":"2026-11-01","SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Base Forecast Units":50000,"Final Forecast Units":50000,"Unit Price":3.49,"Forecast Revenue":174500,"Standard Cost":1.217191,"Forecast COGS":63902.55375,"Gross Margin":110597.44625},{"Month":"2026-11-01","SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Base Forecast Units":38800,"Final Forecast Units":38800,"Unit Price":5.99,"Forecast Revenue":232412,"Standard Cost":1.721158,"Forecast COGS":70119.97692,"Gross Margin":162292.02308},{"Month":"2026-11-01","SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Base Forecast Units":35200,"Final Forecast Units":35200,"Unit Price":6.49,"Forecast Revenue":228448,"Standard Cost":1.419399,"Forecast COGS":52460.98704,"Gross Margin":175987.01296},{"Month":"2026-11-01","SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Base Forecast Units":16800,"Final Forecast Units":16800,"Unit Price":10.99,"Forecast Revenue":184632,"Standard Cost":2.170848,"Forecast COGS":38293.75872,"Gross Margin":146338.24128},{"Month":"2026-11-01","SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Base Forecast Units":30400,"Final Forecast Units":30400,"Unit Price":4.29,"Forecast Revenue":130416,"Standard Cost":1.621524,"Forecast COGS":51759.04608,"Gross Margin":78656.95392},{"Month":"2026-11-01","SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Base Forecast Units":22800,"Final Forecast Units":22800,"Unit Price":6.79,"Forecast Revenue":154812,"Standard Cost":1.71039,"Forecast COGS":40946.7366,"Gross Margin":113865.2634},{"Month":"2026-12-01","SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Base Forecast Units":52800,"Final Forecast Units":52800,"Unit Price":3.49,"Forecast Revenue":184272,"Standard Cost":1.217191,"Forecast COGS":67481.09676,"Gross Margin":116790.90324},{"Month":"2026-12-01","SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Base Forecast Units":40800,"Final Forecast Units":40800,"Unit Price":5.99,"Forecast Revenue":244392,"Standard Cost":1.721158,"Forecast COGS":73734.40872,"Gross Margin":170657.59128},{"Month":"2026-12-01","SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Base Forecast Units":38400,"Final Forecast Units":38400,"Unit Price":6.49,"Forecast Revenue":249216,"Standard Cost":1.419399,"Forecast COGS":57230.16768,"Gross Margin":191985.83232},{"Month":"2026-12-01","SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Base Forecast Units":18400,"Final Forecast Units":18400,"Unit Price":10.99,"Forecast Revenue":202216,"Standard Cost":2.170848,"Forecast COGS":41940.78336,"Gross Margin":160275.21664},{"Month":"2026-12-01","SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Base Forecast Units":31200,"Final Forecast Units":31200,"Unit Price":4.29,"Forecast Revenue":133848,"Standard Cost":1.621524,"Forecast COGS":53121.12624,"Gross Margin":80726.87376},{"Month":"2026-12-01","SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Base Forecast Units":23600,"Final Forecast Units":23600,"Unit Price":6.79,"Forecast Revenue":160244,"Standard Cost":1.71039,"Forecast COGS":42383.4642,"Gross Margin":117860.5358},{"Month":"2027-01-01","SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Base Forecast Units":51200,"Final Forecast Units":51200,"Unit Price":3.49,"Forecast Revenue":178688,"Standard Cost":1.217191,"Forecast COGS":65436.21504,"Gross Margin":113251.78496},{"Month":"2027-01-01","SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Base Forecast Units":39600,"Final Forecast Units":39600,"Unit Price":5.99,"Forecast Revenue":237204,"Standard Cost":1.721158,"Forecast COGS":71565.74964,"Gross Margin":165638.25036},{"Month":"2027-01-01","SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Base Forecast Units":36400,"Final Forecast Units":36400,"Unit Price":6.49,"Forecast Revenue":236236,"Standard Cost":1.419399,"Forecast COGS":54249.42978,"Gross Margin":181986.57022},{"Month":"2027-01-01","SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Base Forecast Units":17600,"Final Forecast Units":17600,"Unit Price":10.99,"Forecast Revenue":193424,"Standard Cost":2.170848,"Forecast COGS":40117.27104,"Gross Margin":153306.72896},{"Month":"2027-01-01","SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Base Forecast Units":32000,"Final Forecast Units":32000,"Unit Price":4.29,"Forecast Revenue":137280,"Standard Cost":1.621524,"Forecast COGS":54483.2064,"Gross Margin":82796.7936},{"Month":"2027-01-01","SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Base Forecast Units":24400,"Final Forecast Units":24400,"Unit Price":6.79,"Forecast Revenue":165676,"Standard Cost":1.71039,"Forecast COGS":43820.1918,"Gross Margin":121855.8082},{"Month":"2027-02-01","SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Base Forecast Units":47200,"Final Forecast Units":47200,"Unit Price":3.49,"Forecast Revenue":164728,"Standard Cost":1.217191,"Forecast COGS":60324.01074,"Gross Margin":104403.98926},{"Month":"2027-02-01","SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Base Forecast Units":36800,"Final Forecast Units":36800,"Unit Price":5.99,"Forecast Revenue":220432,"Standard Cost":1.721158,"Forecast COGS":66505.54512,"Gross Margin":153926.45488},{"Month":"2027-02-01","SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Base Forecast Units":32000,"Final Forecast Units":32000,"Unit Price":6.49,"Forecast Revenue":207680,"Standard Cost":1.419399,"Forecast COGS":47691.8064,"Gross Margin":159988.1936},{"Month":"2027-02-01","SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Base Forecast Units":15600,"Final Forecast Units":15600,"Unit Price":10.99,"Forecast Revenue":171444,"Standard Cost":2.170848,"Forecast COGS":35558.49024,"Gross Margin":135885.50976},{"Month":"2027-02-01","SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Base Forecast Units":32800,"Final Forecast Units":32800,"Unit Price":4.29,"Forecast Revenue":140712,"Standard Cost":1.621524,"Forecast COGS":55845.28656,"Gross Margin":84866.71344},{"Month":"2027-02-01","SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Base Forecast Units":25200,"Final Forecast Units":25200,"Unit Price":6.79,"Forecast Revenue":171108,"Standard Cost":1.71039,"Forecast COGS":45256.9194,"Gross Margin":125851.0806},{"Month":"2027-03-01","SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Base Forecast Units":46000,"Final Forecast Units":46000,"Unit Price":3.49,"Forecast Revenue":160540,"Standard Cost":1.217191,"Forecast COGS":58790.34945,"Gross Margin":101749.65055},{"Month":"2027-03-01","SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Base Forecast Units":36000,"Final Forecast Units":36000,"Unit Price":5.99,"Forecast Revenue":215640,"Standard Cost":1.721158,"Forecast COGS":65059.7724,"Gross Margin":150580.2276},{"Month":"2027-03-01","SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Base Forecast Units":31200,"Final Forecast Units":31200,"Unit Price":6.49,"Forecast Revenue":202488,"Standard Cost":1.419399,"Forecast COGS":46499.51124,"Gross Margin":155988.48876},{"Month":"2027-03-01","SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Base Forecast Units":15200,"Final Forecast Units":15200,"Unit Price":10.99,"Forecast Revenue":167048,"Standard Cost":2.170848,"Forecast COGS":34646.73408,"Gross Margin":132401.26592},{"Month":"2027-03-01","SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Base Forecast Units":33600,"Final Forecast Units":33600,"Unit Price":4.29,"Forecast Revenue":144144,"Standard Cost":1.621524,"Forecast COGS":57207.36672,"Gross Margin":86936.63328},{"Month":"2027-03-01","SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Base Forecast Units":26000,"Final Forecast Units":26000,"Unit Price":6.79,"Forecast Revenue":176540,"Standard Cost":1.71039,"Forecast COGS":46693.647,"Gross Margin":129846.353},{"Month":"2027-04-01","SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Base Forecast Units":48400,"Final Forecast Units":48400,"Unit Price":3.49,"Forecast Revenue":168916,"Standard Cost":1.217191,"Forecast COGS":61857.67203,"Gross Margin":107058.32797},{"Month":"2027-04-01","SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Base Forecast Units":38000,"Final Forecast Units":38000,"Unit Price":5.99,"Forecast Revenue":227620,"Standard Cost":1.721158,"Forecast COGS":68674.2042,"Gross Margin":158945.7958},{"Month":"2027-04-01","SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Base Forecast Units":32800,"Final Forecast Units":32800,"Unit Price":6.49,"Forecast Revenue":212872,"Standard Cost":1.419399,"Forecast COGS":48884.10156,"Gross Margin":163987.89844},{"Month":"2027-04-01","SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Base Forecast Units":16000,"Final Forecast Units":16000,"Unit Price":10.99,"Forecast Revenue":175840,"Standard Cost":2.170848,"Forecast COGS":36470.2464,"Gross Margin":139369.7536},{"Month":"2027-04-01","SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Base Forecast Units":34400,"Final Forecast Units":34400,"Unit Price":4.29,"Forecast Revenue":147576,"Standard Cost":1.621524,"Forecast COGS":58569.44688,"Gross Margin":89006.55312},{"Month":"2027-04-01","SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Base Forecast Units":26600,"Final Forecast Units":26600,"Unit Price":6.79,"Forecast Revenue":180614,"Standard Cost":1.71039,"Forecast COGS":47771.1927,"Gross Margin":132842.8073},{"Month":"2027-05-01","SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Base Forecast Units":50400,"Final Forecast Units":50400,"Unit Price":3.49,"Forecast Revenue":175896,"Standard Cost":1.217191,"Forecast COGS":64413.77418,"Gross Margin":111482.22582},{"Month":"2027-05-01","SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Base Forecast Units":39400,"Final Forecast Units":39400,"Unit Price":5.99,"Forecast Revenue":236006,"Standard Cost":1.721158,"Forecast COGS":71204.30646,"Gross Margin":164801.69354},{"Month":"2027-05-01","SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Base Forecast Units":34400,"Final Forecast Units":34400,"Unit Price":6.49,"Forecast Revenue":223256,"Standard Cost":1.419399,"Forecast COGS":51268.69188,"Gross Margin":171987.30812},{"Month":"2027-05-01","SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Base Forecast Units":16800,"Final Forecast Units":16800,"Unit Price":10.99,"Forecast Revenue":184632,"Standard Cost":2.170848,"Forecast COGS":38293.75872,"Gross Margin":146338.24128},{"Month":"2027-05-01","SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Base Forecast Units":35000,"Final Forecast Units":35000,"Unit Price":4.29,"Forecast Revenue":150150,"Standard Cost":1.621524,"Forecast COGS":59591.007,"Gross Margin":90558.993},{"Month":"2027-05-01","SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Base Forecast Units":27200,"Final Forecast Units":27200,"Unit Price":6.79,"Forecast Revenue":184688,"Standard Cost":1.71039,"Forecast COGS":48848.7384,"Gross Margin":135839.2616},{"Month":"2027-06-01","SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Base Forecast Units":52000,"Final Forecast Units":52000,"Unit Price":3.49,"Forecast Revenue":181480,"Standard Cost":1.217191,"Forecast COGS":66458.6559,"Gross Margin":115021.3441},{"Month":"2027-06-01","SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Base Forecast Units":40400,"Final Forecast Units":40400,"Unit Price":5.99,"Forecast Revenue":241996,"Standard Cost":1.721158,"Forecast COGS":73011.52236,"Gross Margin":168984.47764},{"Month":"2027-06-01","SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Base Forecast Units":36000,"Final Forecast Units":36000,"Unit Price":6.49,"Forecast Revenue":233640,"Standard Cost":1.419399,"Forecast COGS":53653.2822,"Gross Margin":179986.7178},{"Month":"2027-06-01","SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Base Forecast Units":17400,"Final Forecast Units":17400,"Unit Price":10.99,"Forecast Revenue":191226,"Standard Cost":2.170848,"Forecast COGS":39661.39296,"Gross Margin":151564.60704},{"Month":"2027-06-01","SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Base Forecast Units":35600,"Final Forecast Units":35600,"Unit Price":4.29,"Forecast Revenue":152724,"Standard Cost":1.621524,"Forecast COGS":60612.56712,"Gross Margin":92111.43288},{"Month":"2027-06-01","SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Base Forecast Units":28000,"Final Forecast Units":28000,"Unit Price":6.79,"Forecast Revenue":190120,"Standard Cost":1.71039,"Forecast COGS":50285.466,"Gross Margin":139834.534},{"Month":"2027-07-01","SKU":"FG-1001","Product":"EverClean Hand Sanitizer 250 mL","Base Forecast Units":54400,"Final Forecast Units":54400,"Unit Price":3.49,"Forecast Revenue":189856,"Standard Cost":1.217191,"Forecast COGS":69525.97848,"Gross Margin":120330.02152},{"Month":"2027-07-01","SKU":"FG-1002","Product":"EverClean Hand Sanitizer 500 mL","Base Forecast Units":42400,"Final Forecast Units":42400,"Unit Price":5.99,"Forecast Revenue":253976,"Standard Cost":1.721158,"Forecast COGS":76625.95416,"Gross Margin":177350.04584},{"Month":"2027-07-01","SKU":"FG-2001","Product":"EverGuard Surface Disinfectant 500 mL","Base Forecast Units":37600,"Final Forecast Units":37600,"Unit Price":6.49,"Forecast Revenue":244024,"Standard Cost":1.419399,"Forecast COGS":56037.87252,"Gross Margin":187986.12748},{"Month":"2027-07-01","SKU":"FG-2002","Product":"EverGuard Surface Disinfectant 1 L","Base Forecast Units":18200,"Final Forecast Units":18200,"Unit Price":10.99,"Forecast Revenue":200018,"Standard Cost":2.170848,"Forecast COGS":41484.90528,"Gross Margin":158533.09472},{"Month":"2027-07-01","SKU":"FG-3001","Product":"EverSoft Aloe Hand Wash 300 mL","Base Forecast Units":36400,"Final Forecast Units":36400,"Unit Price":4.29,"Forecast Revenue":156156,"Standard Cost":1.621524,"Forecast COGS":61974.64728,"Gross Margin":94181.35272},{"Month":"2027-07-01","SKU":"FG-3002","Product":"EverSoft Aloe Hand Wash 500 mL","Base Forecast Units":28800,"Final Forecast Units":28800,"Unit Price":6.79,"Forecast Revenue":195552,"Standard Cost":1.71039,"Forecast COGS":51722.1936,"Gross Margin":143829.8064}]};
+
+/* ============================ constants & state ============================ */
+const SKUS = RAW.Products_SKUs, MATS = RAW.Materials, BOM = RAW.BOM,
+      INV = RAW.Inventory, POS = RAW.Purchase_Orders, VEND = RAW.Vendors,
+      WH = RAW.Warehouses, FC = RAW.Forecast;
+
+const MONTHS = [...new Set(FC.map(r => r.Month))].sort();
+const DPM = 30.44;                     // days per month
+const Z = {90:1.282, 95:1.645, 97:1.881, 98:2.054, 99:2.326, 99.5:2.576};
+
+const S = {                            // planning assumptions & scenario levers
+  demandPct: 0,        // % change applied to every forecast line
+  ltDelay: 0,          // extra supplier lead-time days
+  costPct: 0,          // material cost inflation %
+  service: 95,         // target service level
+  mfgLT: 10,           // make lead time for finished goods (production + QC release)
+  dCV: 18,             // demand variability, % of mean
+  ltCV: 20,            // lead-time variability, % of mean
+  review: 7,           // planning review period, days
+  overrides: {}        // "SKU|month" -> units typed by the planner
+};
+
+const money = n => '$' + Math.round(n).toLocaleString();
+const money2 = n => '$' + n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const k = n => Math.abs(n) >= 1000 ? (n/1000).toFixed(n>=100000?0:1) + 'k' : Math.round(n).toLocaleString();
+const int = n => Math.round(n).toLocaleString();
+const d1 = n => n.toFixed(1);
+const pct = n => (n*100).toFixed(1) + '%';
+const mLabel = m => new Date(m+'T00:00:00').toLocaleDateString('en-US',{month:'short', year:'2-digit'});
+const mShort = m => new Date(m+'T00:00:00').toLocaleDateString('en-US',{month:'short'});
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ============================ demand engine ============================ */
+const baseOf = (sku, m) => {
+  const r = FC.find(x => x.SKU === sku && x.Month === m);
+  return r ? r['Base Forecast Units'] : 0;
+};
+const planOf = (sku, m) => {                 // planner override wins over base
+  const o = S.overrides[sku+'|'+m];
+  return o === undefined ? baseOf(sku, m) : o;
+};
+const finalOf = (sku, m) => planOf(sku, m) * (1 + S.demandPct/100);
+
+const skuSeries = sku => MONTHS.map(m => finalOf(sku, m));
+const totalSeries = () => MONTHS.map(m => SKUS.reduce((a,s) => a + finalOf(s.SKU, m), 0));
+
+const mean = a => a.reduce((x,y)=>x+y,0)/a.length;
+const stdev = a => {const m0=mean(a); return Math.sqrt(a.reduce((x,y)=>x+(y-m0)**2,0)/Math.max(1,a.length-1));};
+
+// 3-month moving-average baseline, for plan-vs-statistical comparison
+function movingAvg(series, w=3){
+  return series.map((_,i) => {
+    const s = Math.max(0, i-w), sl = series.slice(s, i);
+    return sl.length ? mean(sl) : series[0];
+  });
+}
+
+/* ============================ item model ============================ */
+const skuMap = Object.fromEntries(SKUS.map(s => [s.SKU, s]));
+const matMap = Object.fromEntries(MATS.map(m => [m['Material ID'], m]));
+const vendMap = Object.fromEntries(VEND.map(v => [v['Vendor ID'], v]));
+
+// available stock by item, netted across warehouses
+const availByItem = {}, onHandByItem = {}, qtnByItem = {}, valueByItem = {};
+INV.forEach(r => {
+  const id = r['Item ID'];
+  availByItem[id] = (availByItem[id]||0) + r.Available;
+  onHandByItem[id] = (onHandByItem[id]||0) + r['On Hand'];
+  qtnByItem[id] = (qtnByItem[id]||0) + r.Quarantine;
+  valueByItem[id] = (valueByItem[id]||0) + r['Inventory Value'];
+});
+
+// open supply by item (POs not yet received)
+const openByItem = {};
+POS.forEach(p => { openByItem[p['Material ID']] = (openByItem[p['Material ID']]||0) + p['Open Qty']; });
+
+// dependent demand: explode the BOM against the finished-goods plan
+function materialMonthly(matId){
+  return MONTHS.map(m =>
+    BOM.filter(b => b['Material ID'] === matId).reduce((a,b) =>
+      a + finalOf(b.SKU, m) * b['Qty per Unit'] * (1 + (b['Scrap %']||0)), 0));
+}
+
+function unitCost(id){
+  if (matMap[id]) return matMap[id]['Unit Cost'] * (1 + S.costPct/100);
+  return skuMap[id] ? skuMap[id]['Standard Cost'] : 0;
+}
+
+// One row per planned item — finished goods and materials share the same maths.
+function items(){
+  const out = [];
+  SKUS.forEach(s => {
+    const series = skuSeries(s.SKU);
+    out.push(buildItem({
+      id: s.SKU, name: s['Product Description'], type: 'Finished Good',
+      uom: 'EA', series, lt: S.mfgLT, moq: s['Batch Size'], lotSize: s['Batch Size'],
+      source: 'Make — ' + s.Family, vendor: '', currentSS: null, buy: false,
+      currentROP: (INV.find(r => r['Item ID'] === s.SKU)||{})['Reorder Point'] || null
+    }));
+  });
+  MATS.forEach(m => {
+    const series = materialMonthly(m['Material ID']);
+    if (!series.some(v => v > 0)) return;
+    const v = vendMap[m['Primary Vendor']];
+    const baseLT = m['Lead Time Days'];
+    out.push(buildItem({
+      id: m['Material ID'], name: m['Material Description'], type: m.Type,
+      uom: m.UOM, series, lt: baseLT + (baseLT > 0 ? S.ltDelay : 0),
+      moq: m.MOQ, lotSize: m.MOQ || 1,
+      source: v ? v['Vendor Name'] : 'Internal', vendor: m['Primary Vendor'], buy: true,
+      currentSS: m['Safety Stock'], currentROP: m['Reorder Point'],
+      critical: m.Critical === 'Yes', baseLT
+    }));
+  });
+  return out;
+}
+
+function buildItem(o){
+  const avgM = mean(o.series);
+  const daily = avgM / DPM;
+  const sigmaMonthly = Math.max(stdev(o.series), avgM * S.dCV/100);   // floor at assumed CV
+  const sigmaDaily = sigmaMonthly / Math.sqrt(DPM);
+  const sigmaLT = o.lt * S.ltCV/100;
+  const z = Z[S.service];
+  const ss = z * Math.sqrt(o.lt * sigmaDaily**2 + (daily * sigmaLT)**2);
+  const avail = availByItem[o.id] || 0;
+  const open = openByItem[o.id] || 0;
+  const rop = daily * (o.lt + S.review) + ss;
+  const cover = daily > 0 ? avail / daily : 999;
+  const coverWithOpen = daily > 0 ? (avail + open) / daily : 999;
+  const exposure = cover - o.lt;                       // days of runway past the lead time
+  const status = exposure < 0 ? 'exposed' : exposure < S.review ? 'tight' : 'covered';
+  return Object.assign({}, o, {
+    avgM, daily, sigmaMonthly, sigmaDaily, sigmaLT, ss, rop, avail, open,
+    onHand: onHandByItem[o.id]||0, qtn: qtnByItem[o.id]||0,
+    cost: unitCost(o.id), value: avail * unitCost(o.id),
+    cover, coverWithOpen, exposure, status, annual: o.series.reduce((a,b)=>a+b,0)
+  });
+}
+
+/* ---- time-phased projection with automatic replenishment (mini-MRP) ---- */
+function project(it){
+  let bal = it.avail;
+  const rows = [];
+  MONTHS.forEach((m, i) => {
+    const open = bal;
+    const dem = it.series[i];
+    // scheduled receipts: open POs land in the month of their expected date
+    const sched = POS.filter(p => p['Material ID'] === it.id &&
+      p['Expected Date'].slice(0,7) === m.slice(0,7)).reduce((a,p)=>a+p['Open Qty'],0);
+    // planned order: release when the projection would break safety stock
+    let planned = 0;
+    let end = open + sched - dem;
+    if (end < it.ss){
+      const need = it.ss + dem * 0.5 - (open + sched - dem);
+      const lot = Math.max(it.lotSize || 1, 1);
+      planned = Math.ceil(need / lot) * lot;
+      end += planned;
+    }
+    rows.push({month:m, open, dem, sched, planned, end});
+    bal = end;
+  });
+  return rows;
+}
+
+/* ============================ chart helpers ============================ */
+function niceMax(v){
+  if (v <= 0) return 1;
+  const e = Math.pow(10, Math.floor(Math.log10(v))), f = v/e;
+  return (f<=1?1:f<=1.5?1.5:f<=2?2:f<=2.5?2.5:f<=5?5:f<=7.5?7.5:10) * e;
+}
+function lineChart(series, opts={}){
+  const w = opts.w||760, h = opts.h||190, pl=48, pr=12, pt=10, pb=24;
+  const all = series.flatMap(s => s.data);
+  const max = niceMax(Math.max(...all) * 1.05) || 1, min = 0;
+  const x = i => pl + i*(w-pl-pr)/Math.max(1,(series[0].data.length-1));
+  const y = v => pt + (h-pt-pb) * (1 - (v-min)/(max-min));
+  let g = '';
+  for (let t=0; t<=4; t++){
+    const v = max*t/4, yy = y(v);
+    g += `<line class="grid-l" x1="${pl}" x2="${w-pr}" y1="${yy}" y2="${yy}"/>
+          <text class="axis-t" x="${pl-6}" y="${yy+3}" text-anchor="end">${k(v)}</text>`;
+  }
+  const labels = opts.labels||[];
+  labels.forEach((l,i) => { if (labels.length<=12 || i%2===0)
+    g += `<text class="axis-t" x="${x(i)}" y="${h-7}" text-anchor="middle">${l}</text>`; });
+  series.forEach(s => {
+    const pts = s.data.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+    if (s.fill) g += `<polygon points="${pl},${y(0)} ${pts} ${x(s.data.length-1)},${y(0)}" fill="${s.color}" opacity=".10"/>`;
+    g += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="${s.width||2}"
+           stroke-dasharray="${s.dash||''}" stroke-linejoin="round"/>`;
+    if (s.dots) s.data.forEach((v,i) => g += `<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="${s.color}"/>`);
+  });
+  const key = series.filter(s=>s.name).map(s =>
+    `<span style="white-space:nowrap"><span class="swatch" style="background:${s.color}"></span>${s.name}</span>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(opts.alt||'chart')}">${g}</svg>
+    <div class="legend" style="border-top:none;padding:4px 0 0">${key}</div>`;
+}
+
+function barsChart(rows, opts={}){
+  const w = opts.w||760, h = opts.h||210, pl=48, pr=12, pt=10, pb=34;
+  const max = niceMax(Math.max(...rows.flatMap(r=>r.vals)) * 1.05) || 1;
+  const n = rows.length, bw = (w-pl-pr)/n;
+  const y = v => pt + (h-pt-pb)*(1 - v/max);
+  let g = '';
+  for (let t=0;t<=4;t++){ const v=max*t/4, yy=y(v);
+    g += `<line class="grid-l" x1="${pl}" x2="${w-pr}" y1="${yy}" y2="${yy}"/>
+          <text class="axis-t" x="${pl-6}" y="${yy+3}" text-anchor="end">${k(v)}</text>`; }
+  rows.forEach((r,i) => {
+    const x0 = pl + i*bw, inner = bw*0.62, each = inner/r.vals.length;
+    r.vals.forEach((v,j) => {
+      g += `<rect x="${x0 + bw*0.19 + j*each}" y="${y(v)}" width="${each-2}" height="${Math.max(0,y(0)-y(v))}"
+             fill="${opts.colors[j]}" rx="1"/>`;
+    });
+    g += `<text class="axis-t" x="${x0+bw/2}" y="${h-19}" text-anchor="middle">${r.label}</text>`;
+    if (r.sub) g += `<text class="axis-t" x="${x0+bw/2}" y="${h-7}" text-anchor="middle" opacity=".7">${r.sub}</text>`;
+  });
+  const key = (opts.names||[]).map((nm,j) =>
+    `<span><span class="swatch" style="background:${opts.colors[j]}"></span>${nm}</span>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(opts.alt||'chart')}">${g}</svg>
+    <div class="legend" style="border-top:none;padding:4px 0 0">${key}</div>`;
+}
+
+/* ---- signature element: the coverage horizon bar ---- */
+function covBar(it, scaleDays){
+  const scale = scaleDays || Math.max(70, it.lt*1.5, Math.min(it.cover*1.15, 200));
+  const p = v => Math.min(100, Math.max(0, v/scale*100));
+  const cls = it.status === 'exposed' ? 'bad' : it.status === 'tight' ? 'warn' : '';
+  const ssDays = it.daily > 0 ? it.ss/it.daily : 0;
+  return `<div class="cov-wrap">
+    <div class="cov" title="${d1(it.cover)} days of cover · lead time ${it.lt} days">
+      <div class="cov-zone" style="width:${p(it.lt)}%"></div>
+      <div class="cov-fill ${cls}" style="width:${p(it.cover)}%;min-width:3px"></div>
+      <div class="cov-ss" style="left:${p(ssDays)}%"></div>
+      <div class="cov-lt" style="left:${p(it.lt)}%"></div>
+    </div>
+    <span>${it.cover>360?'360+':d1(it.cover)}d</span></div>`;
+}
+const covLegend = `<div class="legend">
+  <b>Reading the bar</b>
+  <span><span class="swatch" style="background:var(--teal)"></span>days of cover on hand</span>
+  <span><span class="swatch" style="background:var(--ink);width:3px"></span>lead time — supply cannot arrive before this</span>
+  <span><span class="swatch" style="background:repeating-linear-gradient(-45deg,#E2C9C5 0 3px,#F3F6F7 3px 6px)"></span>the shortfall: days with no stock and nothing able to land</span>
+  <span><span class="swatch" style="background:transparent;border-left:1px dashed var(--ink-3);width:1px"></span>safety stock, in days</span>
+  <span>Bar shorter than the lead-time marker means the item runs out before a replacement order can land.</span>
+</div>`;
+
+const statusPill = st => st==='exposed' ? '<span class="pill p-bad">Exposed</span>'
+  : st==='tight' ? '<span class="pill p-warn">Tight</span>' : '<span class="pill p-ok">Covered</span>';
+
+/* ============================ views ============================ */
+const VIEWS = {};
+
+/* ---------- 1. Control tower ---------- */
+VIEWS.tower = {
+  label:'Control tower', sub:'Where the plan stands today',
+  render(){
+    const its = items();
+    const exposed = its.filter(i => i.status==='exposed');
+    const tight = its.filter(i => i.status==='tight');
+    const invValue = its.reduce((a,i)=>a+i.value,0);
+    const dem = totalSeries();
+    const rev = MONTHS.map(m => SKUS.reduce((a,s)=>a + finalOf(s.SKU,m) * s['List Price'],0));
+    const cogs = MONTHS.map(m => SKUS.reduce((a,s)=>a + finalOf(s.SKU,m) * s['Standard Cost'] * (1+S.costPct/100),0));
+    const annualRev = rev.reduce((a,b)=>a+b,0), annualCogs = cogs.reduce((a,b)=>a+b,0);
+    const openPO = POS.reduce((a,p)=>a+p['Open Value'],0);
+    const latePO = POS.filter(p => p['Days Late'] > 0);
+    const daysOfSupply = invValue / (annualCogs/365);
+    const critExposed = exposed.filter(i => i.critical).length;
+
+    const worst = [...its].sort((a,b)=>a.exposure-b.exposure).slice(0,10);
+    const covScale = Math.max(70, ...worst.map(i => i.lt*1.5));
+
+    return `
+    <div class="page-h">
+      <h1>Control tower</h1>
+      <p>Every number below is computed from the plan, the bill of materials and current stock — change a
+      forecast or pull a scenario lever and this page moves with it.</p>
+    </div>
+
+    <div class="grid g4" style="margin-bottom:18px">
+      <div class="kpi ${exposed.length?'alert':'good'}"><i>Items exposed</i><b>${exposed.length}</b>
+        <span>of ${its.length} planned items · ${critExposed} flagged critical</span></div>
+      <div class="kpi ${tight.length?'warn':'good'}"><i>Running tight</i><b>${tight.length}</b>
+        <span>cover ends within ${S.review} days of lead time</span></div>
+      <div class="kpi"><i>Inventory value</i><b>${money(invValue)}</b>
+        <span>${d1(daysOfSupply)} days of supply at plan cost</span></div>
+      <div class="kpi ${latePO.length?'warn':''}"><i>Open purchase orders</i><b>${money(openPO)}</b>
+        <span>${POS.length} orders · ${latePO.length} already late</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Demand plan — 12 months <em>${mLabel(MONTHS[0])} to ${mLabel(MONTHS[MONTHS.length-1])}, all SKUs</em></h2>
+      <div class="pad">
+        ${lineChart([
+          {data:dem, color:'var(--teal)', fill:true, dots:true, name:'Units planned'},
+          {data:movingAvg(dem), color:'var(--violet)', dash:'4 3', name:'3-month moving average'}
+        ], {labels:MONTHS.map(mShort), alt:'Monthly unit demand across all SKUs'})}
+        <div class="grid g3" style="margin-top:6px">
+          <div class="kpi" style="border:none;padding:8px 0"><i>Plan units</i><b style="font-size:20px">${int(dem.reduce((a,b)=>a+b,0))}</b><span>12-month total</span></div>
+          <div class="kpi" style="border:none;padding:8px 0"><i>Plan revenue</i><b style="font-size:20px">${money(annualRev)}</b><span>at list price</span></div>
+          <div class="kpi" style="border:none;padding:8px 0"><i>Gross margin</i><b style="font-size:20px">${pct((annualRev-annualCogs)/annualRev)}</b><span>after standard cost</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Coverage horizon <em>the ten items closest to running out before supply can arrive</em></h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Item</th><th>Type</th><th class="r">Available</th><th class="r">Daily use</th>
+          <th class="r">Lead time</th><th style="width:190px">Cover against lead time</th><th class="r">Runway</th><th>Status</th></tr></thead>
+        <tbody>${worst.map(i => `<tr>
+          <td><b>${esc(i.id)}</b><div class="sub">${esc(i.name)}</div></td>
+          <td><span class="pill p-mute">${esc(i.type)}</span></td>
+          <td class="num">${int(i.avail)} <span class="sub">${esc(i.uom)}</span></td>
+          <td class="num">${d1(i.daily)}</td>
+          <td class="num">${i.lt} d</td>
+          <td>${covBar(i, covScale)}</td>
+          <td class="num" style="color:${i.exposure<0?'var(--red)':'inherit'}">${i.exposure>360?'360+':d1(i.exposure)} d</td>
+          <td>${statusPill(i.status)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      ${covLegend}
+    </div>
+
+    <div class="grid g2">
+      <div class="panel">
+        <h2>Purchase orders needing attention</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>PO</th><th>Material</th><th class="r">Open value</th><th>Due</th><th>Action</th></tr></thead>
+          <tbody>${POS.filter(p => p['Days Late']>0 || p.Status==='Pending Approval')
+            .concat(POS.filter(p => p['Days Late']===0 && p.Status!=='Pending Approval').slice(0,4))
+            .map(p => `<tr>
+              <td class="mono">${esc(p['PO Number'])}<div class="sub">${esc(p['Vendor Name'])}</div></td>
+              <td>${esc(p.Material)}</td>
+              <td class="num">${money(p['Open Value'])}</td>
+              <td class="mono">${p['Expected Date']}${p['Days Late']>0?` <span class="pill p-bad">${p['Days Late']}d late</span>`:''}</td>
+              <td>${p['Recommended Action']==='Expedite Vendor'?'<span class="pill p-bad">Expedite</span>'
+                  :p['Recommended Action']==='Approve PO'?'<span class="pill p-warn">Approve</span>'
+                  :`<span class="pill p-mute">${esc(p['Recommended Action'])}</span>`}</td></tr>`).join('')}</tbody>
+        </table></div>
+      </div>
+      <div class="panel">
+        <h2>Warehouse capacity</h2>
+        <div class="pad">${WH.map(w => {
+          const u = w['Utilization %'];
+          return `<div style="margin-bottom:13px">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px">
+              <b>${esc(w['Warehouse Name'])}</b>
+              <span class="mono">${int(w['Used Pallets'])} / ${int(w['Capacity Pallets'])} pallets</span></div>
+            <div class="cov" style="margin-top:4px"><div class="cov-fill ${u>0.85?'bad':u>0.75?'warn':''}" style="width:${u*100}%"></div></div>
+            <div class="sub">${esc(w.City)}, ${esc(w.State)} · ${esc(w['Primary Use'])} · ${money(w['Monthly Cost'])}/month</div>
+          </div>`;}).join('')}</div>
+      </div>
+    </div>`;
+  }
+};
+
+/* ---------- 2. Demand plan ---------- */
+VIEWS.demand = {
+  label:'Demand plan', sub:'Forecast by SKU, editable',
+  render(){
+    const rows = SKUS.map(s => ({s, series:skuSeries(s.SKU)}));
+    const tot = totalSeries();
+    const editedCount = Object.keys(S.overrides).length;
+    return `
+    <div class="page-h"><h1>Demand plan</h1>
+      <p>Type over any cell to change the plan for that month. Edited cells are highlighted, and the change
+      flows straight through to material requirements, safety stock and the projection.</p></div>
+
+    <div class="panel">
+      <h2>Monthly forecast by SKU <em>units</em>
+        ${editedCount?`<span class="pill p-vio">${editedCount} cell${editedCount>1?'s':''} edited</span>`:''}
+        <span style="margin-left:auto" class="btns">
+          <button onclick="resetOverrides()">Reset to base forecast</button>
+          <button onclick="exportCSV()">Export CSV</button></span></h2>
+      <div class="scroll"><table>
+        <thead><tr><th style="min-width:210px">SKU</th>
+          ${MONTHS.map(m=>`<th class="r">${mLabel(m)}</th>`).join('')}
+          <th class="r">Total</th><th class="r">Revenue</th></tr></thead>
+        <tbody>${rows.map(({s,series}) => `<tr>
+          <td><b>${esc(s.SKU)}</b><div class="sub">${esc(s['Product Description'])}</div></td>
+          ${MONTHS.map(m => {
+            const ed = S.overrides[s.SKU+'|'+m] !== undefined;
+            return `<td class="num" style="padding:2px 4px"><input class="cell-in mono ${ed?'edited':''}" type="number"
+              value="${Math.round(planOf(s.SKU,m))}" aria-label="${esc(s.SKU)} ${mLabel(m)}"
+              onchange="setOverride('${s.SKU}','${m}',this.value)"></td>`;}).join('')}
+          <td class="num"><b>${int(series.reduce((a,b)=>a+b,0))}</b></td>
+          <td class="num">${money(series.reduce((a,b)=>a+b,0) * s['List Price'])}</td></tr>`).join('')}
+        </tbody>
+        <tfoot><tr><td>All SKUs</td>${tot.map(v=>`<td class="num">${int(v)}</td>`).join('')}
+          <td class="num">${int(tot.reduce((a,b)=>a+b,0))}</td>
+          <td class="num">${money(MONTHS.reduce((a,m,i)=>a+SKUS.reduce((x,s)=>x+finalOf(s.SKU,m)*s['List Price'],0),0))}</td></tr></tfoot>
+      </table></div>
+    </div>
+
+    <div class="grid g2">
+      <div class="panel"><h2>Plan against statistical baseline</h2><div class="pad">
+        ${lineChart([
+          {data:tot, color:'var(--teal)', name:'Plan', dots:true},
+          {data:movingAvg(tot), color:'var(--violet)', dash:'4 3', name:'3-month moving average'}
+        ], {labels:MONTHS.map(mShort), h:200, alt:'Plan versus moving average'})}
+        <p class="note" style="margin-top:8px">The gap between the two lines is judgement the planner has added
+        on top of trend. A plan that runs persistently above the moving average is optimism you should be able to
+        point at a reason for — a listing win, a season, a promotion.</p>
+      </div></div>
+
+      <div class="panel"><h2>Demand profile by SKU</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>SKU</th><th class="r">Avg / month</th><th class="r">Variability</th>
+            <th class="r">Peak month</th><th class="r">Growth</th></tr></thead>
+          <tbody>${rows.map(({s,series}) => {
+            const avg = mean(series), sd = stdev(series), pk = MONTHS[series.indexOf(Math.max(...series))];
+            const growth = (series[series.length-1]/series[0]) - 1;
+            return `<tr><td><b>${esc(s.SKU)}</b><div class="sub">${esc(s.Family)}</div></td>
+              <td class="num">${int(avg)}</td>
+              <td class="num">${pct(sd/avg)} <span class="sub">CV</span></td>
+              <td class="num">${mLabel(pk)}</td>
+              <td class="num" style="color:${growth<0?'var(--red)':'var(--teal)'}">${growth>0?'+':''}${pct(growth)}</td></tr>`;
+          }).join('')}</tbody></table></div>
+        <div class="legend">Variability is the coefficient of variation across the twelve months — it drives how much
+          safety stock each SKU needs.</div>
+      </div>
+    </div>`;
+  }
+};
+
+/* ---------- 3. Lead time & supply ---------- */
+VIEWS.leadtime = {
+  label:'Lead time & supply', sub:'Vendors, lead times, open POs',
+  render(){
+    const its = items().filter(i => i.vendor);
+    const byVendor = {};
+    its.forEach(i => { (byVendor[i.vendor] = byVendor[i.vendor] || []).push(i); });
+    const longest = [...its].sort((a,b)=>b.lt-a.lt).slice(0,8);
+    const maxLT = Math.max(...its.map(i=>i.lt));
+
+    return `
+    <div class="page-h"><h1>Lead time &amp; supply</h1>
+      <p>Lead time is the single assumption that sets how far ahead you have to commit. These are the
+      contracted lead times from the vendor master${S.ltDelay?`, plus the ${S.ltDelay}-day delay you added in the scenario lab`:''}.</p></div>
+
+    <div class="panel">
+      <h2>Lead time ladder <em>bought items, longest first</em></h2>
+      <div class="pad">${longest.map(i => `
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:9px">
+          <div style="min-width:220px"><b>${esc(i.id)}</b> <span class="sub">${esc(i.name)}</span></div>
+          <div style="flex:1;position:relative;height:18px;background:#EDF2F3;border-radius:2px">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:${i.lt/maxLT*100}%;
+              background:${i.lt>=42?'var(--red)':i.lt>=28?'var(--amber)':'var(--teal)'};opacity:.85;border-radius:2px"></div>
+            <span class="mono" style="position:absolute;left:8px;top:1px;font-size:11px;color:#fff">${i.lt} days</span>
+          </div>
+          <div style="min-width:150px" class="sub">${esc(i.source)}</div>
+        </div>`).join('')}
+        <p class="note" style="margin-top:12px">Anything at 42 days or more has to be ordered against forecast, not
+        against orders — you are committing cash roughly a month and a half before you know the demand is real.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Vendor scorecard</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Vendor</th><th>Category</th><th class="r">Lead time</th><th class="r">MOQ</th>
+          <th class="r">Quality</th><th class="r">Delivery</th><th class="r">Annual spend</th><th>Items supplied</th></tr></thead>
+        <tbody>${VEND.map(v => {
+          const its2 = byVendor[v['Vendor ID']] || [];
+          const del = v['Delivery Rating'];
+          return `<tr>
+            <td><b>${esc(v['Vendor Name'])}</b><div class="sub">${esc(v['Primary Contact'])} · ${esc(v['Payment Terms'])}</div></td>
+            <td><span class="pill p-mute">${esc(v.Category)}</span></td>
+            <td class="num">${v['Lead Time Days']} d</td>
+            <td class="num">${int(v['Minimum Order'])}</td>
+            <td class="num">${v['Quality Rating'].toFixed(1)}</td>
+            <td class="num"><span class="pill ${del>=4.5?'p-ok':del>=4.1?'p-mute':'p-warn'}">${del.toFixed(1)}</span></td>
+            <td class="num">${money(v['Annual Spend'])}</td>
+            <td class="sub">${its2.length ? its2.map(i=>esc(i.id)).join(', ') : '—'}</td></tr>`;
+        }).join('')}</tbody></table></div>
+      <div class="legend">PackRight Plastics carries the longest lead times and the weakest delivery rating while
+        supplying every bottle and closure — that concentration is the single biggest structural risk in this supply base.</div>
+    </div>
+
+    <div class="panel">
+      <h2>Open purchase orders <em>${money(POS.reduce((a,p)=>a+p['Open Value'],0))} committed</em></h2>
+      <div class="scroll"><table>
+        <thead><tr><th>PO</th><th>Vendor</th><th>Material</th><th class="r">Ordered</th><th class="r">Received</th>
+          <th class="r">Open</th><th class="r">Value</th><th>Expected</th><th>Status</th></tr></thead>
+        <tbody>${POS.map(p => `<tr>
+          <td class="mono">${esc(p['PO Number'])}</td>
+          <td>${esc(p['Vendor Name'])}<div class="sub">Buyer: ${esc(p.Buyer)}</div></td>
+          <td>${esc(p.Material)}</td>
+          <td class="num">${int(p['Ordered Qty'])}</td>
+          <td class="num">${int(p['Received Qty'])}</td>
+          <td class="num">${int(p['Open Qty'])}</td>
+          <td class="num">${money(p['Open Value'])}</td>
+          <td class="mono">${p['Expected Date']}</td>
+          <td>${p['Days Late']>0?`<span class="pill p-bad">${p['Days Late']}d late</span>`
+            :`<span class="pill ${p.Status==='Pending Approval'?'p-warn':'p-mute'}">${esc(p.Status)}</span>`}</td></tr>`).join('')}
+        </tbody></table></div>
+    </div>`;
+  }
+};
+
+/* ---------- 4. Safety stock ---------- */
+VIEWS.safety = {
+  label:'Safety stock', sub:'Service level and reorder points',
+  render(){
+    const its = items();
+    const totalSS = its.reduce((a,i)=>a+i.ss*i.cost,0);
+    const curve = [90,95,97,98,99,99.5].map(sl => {
+      const z = Z[sl], v = its.reduce((a,i) => {
+        const ss = z * Math.sqrt(i.lt*i.sigmaDaily**2 + (i.daily*i.sigmaLT)**2);
+        return a + ss*i.cost;
+      },0);
+      return {label:sl+'%', sub:money(v), vals:[v]};
+    });
+
+    return `
+    <div class="page-h"><h1>Safety stock</h1>
+      <p>Safety stock covers two things going wrong at once: demand higher than forecast, and supply arriving later
+      than promised. Both are in the formula below, so an item with a long, unreliable lead time needs more buffer
+      than a volatile one that restocks in a week.</p></div>
+
+    <div class="panel">
+      <h2>Assumptions</h2>
+      <div class="pad grid g4">
+        <div class="lever"><label>Target service level</label>
+          <div class="val">${S.service}%<span class="sub mono" style="font-size:12px"> · z = ${Z[S.service]}</span></div>
+          <input type="range" min="0" max="5" step="1" value="${[90,95,97,98,99,99.5].indexOf(S.service)}"
+            oninput="setService(this.value)" aria-label="Target service level">
+          <small>Share of demand you intend to fill from stock.</small></div>
+        <div class="lever"><label>Demand variability floor</label>
+          <div class="val">${S.dCV}%</div>
+          <input type="range" min="5" max="45" step="1" value="${S.dCV}" oninput="setNum('dCV',this.value)" aria-label="Demand variability">
+          <small>Used when the forecast looks smoother than reality. Actual SKU variability is used when it is higher.</small></div>
+        <div class="lever"><label>Lead time variability</label>
+          <div class="val">${S.ltCV}%</div>
+          <input type="range" min="0" max="50" step="1" value="${S.ltCV}" oninput="setNum('ltCV',this.value)" aria-label="Lead time variability">
+          <small>How much suppliers slip against their quoted date.</small></div>
+        <div class="lever"><label>Make lead time (finished goods)</label>
+          <div class="val">${S.mfgLT} days</div>
+          <input type="range" min="3" max="30" step="1" value="${S.mfgLT}" oninput="setNum('mfgLT',this.value)" aria-label="Manufacturing lead time">
+          <small>Production plus QC release. An assumption — the workbook does not carry one.</small></div>
+      </div>
+      <div class="legend">
+        <b>Safety stock = z × √( LT × σ<sub>demand</sub>² + ( d̄ × σ<sub>LT</sub> )² )</b>
+        <span>Reorder point = d̄ × (lead time + ${S.review}-day review) + safety stock</span>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="panel"><h2>What service level costs <em>value of safety stock held</em></h2>
+        <div class="pad">${barsChart(curve, {colors:['var(--teal)'], names:['Safety stock value'], h:200,
+          alt:'Safety stock investment by service level'})}
+          <p class="note" style="margin-top:6px">Moving from 95% to 99% adds
+          ${money(curve[4].vals[0]-curve[1].vals[0])} of stock — roughly
+          ${pct((curve[4].vals[0]-curve[1].vals[0])/curve[1].vals[0])} more buffer capital for four points of service.
+          That is the trade to take to the finance team, not a planning detail.</p></div></div>
+
+      <div class="panel"><h2>Where the buffer sits</h2>
+        <div class="pad">${['Finished Good','Raw Material','Packaging'].map(t => {
+          const g = its.filter(i => i.type===t), v = g.reduce((a,i)=>a+i.ss*i.cost,0);
+          return `<div style="margin-bottom:12px">
+            <div style="display:flex;justify-content:space-between"><b>${t}</b>
+              <span class="mono">${money(v)} · ${pct(v/totalSS)}</span></div>
+            <div class="cov" style="margin-top:4px"><div class="cov-fill" style="width:${v/totalSS*100}%"></div></div>
+            <div class="sub">${g.length} items</div></div>`;}).join('')}
+          <div class="kpi" style="border:none;padding:6px 0"><i>Total safety stock at ${S.service}%</i>
+            <b style="font-size:22px">${money(totalSS)}</b></div></div></div>
+    </div>
+
+    <div class="panel">
+      <h2>Recommended settings against current <em>green means the workbook is already holding enough</em></h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Item</th><th class="r">Demand / day</th><th class="r">σ / month</th><th class="r">Lead time</th>
+          <th class="r">Safety stock</th><th class="r">Current</th><th class="r">Reorder point</th>
+          <th class="r">Current ROP</th><th>Read</th></tr></thead>
+        <tbody>${its.map(i => {
+          const gapSS = i.currentSS === null ? null : i.currentSS - i.ss;
+          const gapROP = i.currentROP === null ? null : i.currentROP - i.rop;
+          return `<tr>
+            <td><b>${esc(i.id)}</b><div class="sub">${esc(i.name)}</div></td>
+            <td class="num">${d1(i.daily)}</td>
+            <td class="num">${int(i.sigmaMonthly)}</td>
+            <td class="num">${i.lt} d</td>
+            <td class="num"><b>${int(i.ss)}</b></td>
+            <td class="num">${i.currentSS===null?'<span class="sub">not set</span>':int(i.currentSS)}</td>
+            <td class="num"><b>${int(i.rop)}</b></td>
+            <td class="num">${i.currentROP===null?'<span class="sub">—</span>':int(i.currentROP)}</td>
+            <td>${gapSS===null?'<span class="pill p-mute">New</span>'
+              : gapSS >= 0 ? '<span class="pill p-ok">Adequate</span>'
+              : `<span class="pill p-bad">Short ${int(-gapSS)}</span>`}</td></tr>`;
+        }).join('')}</tbody></table></div>
+      <div class="legend">Finished goods have no safety stock in the workbook, so every recommendation there is new.
+        Materials carry a manually-set buffer, which is what the comparison is against.</div>
+    </div>`;
+  }
+};
+
+/* ---------- 5. Inventory projection ---------- */
+VIEWS.inventory = {
+  label:'Inventory projection', sub:'Time-phased balance and planned orders',
+  render(){
+    const its = items();
+    const sel = S.selItem && its.find(i=>i.id===S.selItem) ? S.selItem : its[0].id;
+    const it = its.find(i => i.id === sel);
+    const proj = project(it);
+    const plannedAll = its.map(i => ({i, rows: project(i)}))
+      .map(({i,rows}) => ({i, qty: rows.reduce((a,r)=>a+r.planned,0), first: rows.find(r=>r.planned>0)}))
+      .filter(x => x.qty > 0)
+      .sort((a,b) => (a.first ? MONTHS.indexOf(a.first.month) : 99) - (b.first ? MONTHS.indexOf(b.first.month) : 99));
+    const plannedValue = plannedAll.reduce((a,x)=>a + x.qty * x.i.cost, 0);
+    const plannedBuy = plannedAll.filter(x=>x.i.buy).reduce((a,x)=>a + x.qty*x.i.cost, 0);
+    const plannedMake = plannedValue - plannedBuy;
+    const invValue = its.reduce((a,i)=>a+i.value,0);
+
+    return `
+    <div class="page-h"><h1>Inventory projection</h1>
+      <p>Opening stock, less the demand plan, plus what is already on order — then a planned order is released
+      whenever the balance would fall through safety stock.</p></div>
+
+    <div class="grid g4" style="margin-bottom:18px">
+      <div class="kpi"><i>Stock on hand</i><b>${money(invValue)}</b><span>${INV.length} lots across ${WH.length} sites</span></div>
+      <div class="kpi"><i>Quarantined</i><b>${int(its.reduce((a,i)=>a+i.qtn,0))}</b><span>units awaiting QC disposition</span></div>
+      <div class="kpi warn"><i>Planned purchases</i><b>${money(plannedBuy)}</b><span>${plannedAll.filter(x=>x.i.buy).length} bought items to reorder</span></div>
+      <div class="kpi"><i>Planned production</i><b>${money(plannedMake)}</b><span>${plannedAll.filter(x=>!x.i.buy).length} SKUs to schedule, at standard cost</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Time-phased projection
+        <em>choose an item</em>
+        <select onchange="S.selItem=this.value;render()" style="margin-left:auto" aria-label="Select item">
+          ${its.map(i=>`<option value="${esc(i.id)}" ${i.id===sel?'selected':''}>${esc(i.id)} — ${esc(i.name)}</option>`).join('')}
+        </select></h2>
+      <div class="pad">
+        ${lineChart([
+          {data:proj.map(r=>r.end), color:'var(--teal)', name:'Projected closing balance', dots:true, fill:true},
+          {data:MONTHS.map(()=>it.ss), color:'var(--red)', dash:'5 3', name:'Safety stock'}
+        ], {labels:MONTHS.map(mShort), h:200, alt:'Projected inventory balance'})}
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>Month</th><th class="r">Opening</th><th class="r">Demand</th><th class="r">Scheduled receipts</th>
+          <th class="r">Planned order</th><th class="r">Closing</th><th class="r">Days cover</th></tr></thead>
+        <tbody>${proj.map(r => `<tr>
+          <td class="mono">${mLabel(r.month)}</td>
+          <td class="num">${int(r.open)}</td>
+          <td class="num">${int(r.dem)}</td>
+          <td class="num">${r.sched?int(r.sched):'<span class="sub">—</span>'}</td>
+          <td class="num">${r.planned?`<span class="pill p-vio">${int(r.planned)}</span>`:'<span class="sub">—</span>'}</td>
+          <td class="num" style="color:${r.end<it.ss?'var(--red)':'inherit'}"><b>${int(r.end)}</b></td>
+          <td class="num">${it.daily>0?d1(r.end/it.daily):'—'}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td>Totals</td><td class="num"></td>
+          <td class="num">${int(proj.reduce((a,r)=>a+r.dem,0))}</td>
+          <td class="num">${int(proj.reduce((a,r)=>a+r.sched,0))}</td>
+          <td class="num">${int(proj.reduce((a,r)=>a+r.planned,0))}</td>
+          <td class="num"></td><td></td></tr></tfoot>
+      </table></div>
+      <div class="legend">Order lot for ${esc(it.id)} is ${int(it.lotSize)} ${esc(it.uom)}
+        (${it.type==='Finished Good'?'batch size':'supplier MOQ'}); safety stock ${int(it.ss)} at ${S.service}% service.
+        Planned orders are rounded up to whole lots.</div>
+    </div>
+
+    <div class="panel">
+      <h2>Replenishment queue <em>what to release, in the order it is needed</em>
+        <span style="margin-left:auto"><button onclick="exportPlanned()">Export queue</button></span></h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Item</th><th>Make or buy</th><th>Source</th><th class="r">Release by</th><th class="r">Lead time</th>
+          <th class="r">Quantity</th><th class="r">Value</th><th class="r">Lot</th></tr></thead>
+        <tbody>${plannedAll.map(({i,qty,first}) => {
+          const need = first ? new Date(first.month+'T00:00:00') : null;
+          if (need) need.setDate(need.getDate() - i.lt);
+          return `<tr>
+            <td><b>${esc(i.id)}</b><div class="sub">${esc(i.name)}</div></td>
+            <td>${i.buy?'<span class="pill p-mute">Buy</span>':'<span class="pill p-vio">Make</span>'}</td>
+            <td>${esc(i.source)}</td>
+            <td class="num mono">${need ? need.toISOString().slice(0,10) : '—'}</td>
+            <td class="num">${i.lt} d</td>
+            <td class="num"><b>${int(qty)}</b> <span class="sub">${esc(i.uom)}</span></td>
+            <td class="num">${money(qty*i.cost)}</td>
+            <td class="num">${int(i.lotSize)}</td></tr>`;
+        }).join('')}</tbody>
+        <tfoot><tr><td colspan="6">Planned purchases ${money(plannedBuy)} · planned production ${money(plannedMake)} at standard cost</td>
+          <td class="num">${money(plannedValue)}</td><td></td></tr></tfoot>
+      </table></div>
+      <div class="legend">Release-by date is the first month the item breaks safety stock, backed off by its lead time.
+        Dates in the past mean the order is already overdue. Purchases and production are shown separately because the
+        materials underneath a production order are already counted in the buy column.</div>
+    </div>
+
+    <div class="panel">
+      <h2>Stock by lot and warehouse</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Item</th><th>Warehouse</th><th>Lot</th><th class="r">On hand</th><th class="r">Allocated</th>
+          <th class="r">Quarantine</th><th class="r">Available</th><th class="r">Value</th><th>Expiry</th></tr></thead>
+        <tbody>${INV.map(r => `<tr>
+          <td><b>${esc(r['Item ID'])}</b><div class="sub">${esc(r['Item Description'])}</div></td>
+          <td class="mono">${esc(r.Warehouse)}</td>
+          <td class="mono sub">${esc(r['Lot Number'])}</td>
+          <td class="num">${int(r['On Hand'])}</td>
+          <td class="num">${int(r.Allocated)}</td>
+          <td class="num">${r.Quarantine?`<span class="pill p-warn">${int(r.Quarantine)}</span>`:'—'}</td>
+          <td class="num"><b>${int(r.Available)}</b></td>
+          <td class="num">${money(r['Inventory Value'])}</td>
+          <td class="mono ${r['Days to Expiry']<90?'':'sub'}" style="${r['Days to Expiry']<90?'color:var(--red)':''}">
+            ${r['Expiry Date']} <span class="sub">(${int(r['Days to Expiry'])}d)</span></td></tr>`).join('')}</tbody>
+      </table></div>
+      <div class="legend">Purified water lot PW260720 expires inside the month — short shelf life, so it is a
+        use-or-lose item rather than a replenishment problem.</div>
+    </div>`;
+  }
+};
+
+/* ---------- 6. Scenario lab ---------- */
+VIEWS.scenario = {
+  label:'Scenario lab', sub:'Stress the plan and compare',
+  render(){
+    const cur = snapshot();
+    const base = withState({demandPct:0, ltDelay:0, costPct:0}, snapshot);
+    const rows = [
+      ['Plan units', int(base.units), int(cur.units), cur.units-base.units, 'units'],
+      ['Plan revenue', money(base.rev), money(cur.rev), cur.rev-base.rev, '$'],
+      ['Plan COGS', money(base.cogs), money(cur.cogs), cur.cogs-base.cogs, '$'],
+      ['Gross margin', pct(base.gm), pct(cur.gm), (cur.gm-base.gm)*100, 'pts'],
+      ['Safety stock value', money(base.ssVal), money(cur.ssVal), cur.ssVal-base.ssVal, '$'],
+      ['Planned purchases', money(base.plannedBuy), money(cur.plannedBuy), cur.plannedBuy-base.plannedBuy, '$'],
+      ['Planned production (at standard cost)', money(base.plannedMake), money(cur.plannedMake), cur.plannedMake-base.plannedMake, '$'],
+      ['Items exposed', base.exposed, cur.exposed, cur.exposed-base.exposed, 'items'],
+      ['Working capital tied up', money(base.wc), money(cur.wc), cur.wc-base.wc, '$']
+    ];
+    const presets = [
+      ['Baseline', {demandPct:0, ltDelay:0, costPct:0}, 'Baseline', 'as planned'],
+      ['Demand +20%', {demandPct:20, ltDelay:0, costPct:0}, 'Demand', '+20%'],
+      ['Supplier slips 30 days', {demandPct:0, ltDelay:30, costPct:0}, 'Lead time', '+30d'],
+      ['Material costs +10%', {demandPct:0, ltDelay:0, costPct:10}, 'Cost', '+10%'],
+      ['All three at once', {demandPct:20, ltDelay:30, costPct:10}, 'Squeeze', 'all three']
+    ];
+
+    return `
+    <div class="page-h"><h1>Scenario lab</h1>
+      <p>Move a lever and every module recalculates — the forecast, the material explosion, safety stock, the
+      projection and the replenishment queue. The comparison below is always against an untouched baseline.</p></div>
+
+    <div class="panel">
+      <h2>Levers <span style="margin-left:auto" class="btns">
+        ${presets.map((p,idx)=>`<button ${idx===0?'':''} onclick="applyPreset(${idx})">${p[0]}</button>`).join('')}</span></h2>
+      <div class="pad grid g3">
+        <div class="lever"><label>Demand change</label>
+          <div class="val ${S.demandPct?'chg':''}">${S.demandPct>0?'+':''}${S.demandPct}%</div>
+          <input type="range" min="-30" max="40" step="1" value="${S.demandPct}" oninput="setNum('demandPct',this.value)" aria-label="Demand change">
+          <small>Applied to every forecast line and straight through the bill of materials.</small></div>
+        <div class="lever"><label>Supplier delay</label>
+          <div class="val ${S.ltDelay?'chg':''}">+${S.ltDelay} days</div>
+          <input type="range" min="0" max="45" step="1" value="${S.ltDelay}" oninput="setNum('ltDelay',this.value)" aria-label="Supplier delay">
+          <small>Added to every bought item's lead time. Made items are unaffected.</small></div>
+        <div class="lever"><label>Material cost change</label>
+          <div class="val ${S.costPct?'chg':''}">${S.costPct>0?'+':''}${S.costPct}%</div>
+          <input type="range" min="-10" max="30" step="1" value="${S.costPct}" oninput="setNum('costPct',this.value)" aria-label="Material cost change">
+          <small>Revalues inventory, safety stock and planned purchases.</small></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Baseline against scenario</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Measure</th><th class="r">Baseline</th><th class="r">Scenario</th><th class="r">Change</th></tr></thead>
+        <tbody>${rows.map(([lbl,b,c,delta,unit]) => {
+          const bad = (lbl==='Gross margin' ? delta<0 : lbl==='Plan revenue'||lbl==='Plan units' ? false : delta>0);
+          const show = unit==='$' ? (delta>=0?'+':'−')+money(Math.abs(delta))
+            : unit==='pts' ? (delta>=0?'+':'')+delta.toFixed(1)+' pts'
+            : (delta>=0?'+':'')+int(delta)+' '+unit;
+          return `<tr><td>${lbl}</td><td class="num">${b}</td><td class="num"><b>${c}</b></td>
+            <td class="num" style="color:${Math.abs(delta)<0.001?'var(--ink-3)':bad?'var(--red)':'var(--teal)'}">
+            ${Math.abs(delta)<0.001?'no change':show}</td></tr>`;
+        }).join('')}</tbody></table></div>
+    </div>
+
+    <div class="grid g2">
+      <div class="panel"><h2>Exposure under each preset</h2>
+        <div class="pad">${barsChart(presets.map(([nm,st,short,sub]) => {
+          const s = withState(st, snapshot);
+          return {label:short, sub, vals:[s.exposed]};
+        }), {colors:['var(--red)'], names:['Items exposed'], h:200, alt:'Exposed items by scenario'})}
+        <p class="note">Exposed means the item runs out before a replacement order could physically arrive.
+        Lead-time shocks hurt this measure far more than demand does — you can sell less, but you cannot make a
+        42-day bottle lead time shorter after the fact.</p></div></div>
+
+      <div class="panel"><h2>Working capital under each preset</h2>
+        <div class="pad">${barsChart(presets.map(([nm,st,short,sub]) => {
+          const s = withState(st, snapshot);
+          return {label:short, sub, vals:[s.wc]};
+        }), {colors:['var(--violet)'], names:['Stock + planned purchases'], h:200, alt:'Working capital by scenario'})}
+        <p class="note">Stock on hand plus everything the plan says to <b>buy</b>. Planned production is excluded
+        here — its cost is already carried by the materials underneath it, so adding both would count the same
+        money twice.</p></div></div>
+    </div>
+
+    <div class="panel">
+      <h2>What breaks first <em>items pushed into exposure by the current scenario</em></h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Item</th><th>Source</th><th class="r">Lead time</th><th style="width:190px">Cover</th>
+          <th class="r">Runway</th><th class="r">Stock value at risk</th></tr></thead>
+        <tbody>${(()=>{const risk=items().filter(i=>i.status!=='covered').sort((a,b)=>a.exposure-b.exposure);
+          const sc=Math.max(70,...risk.map(i=>i.lt*1.5));return risk.map(i=>`<tr>
+          <td><b>${esc(i.id)}</b><div class="sub">${esc(i.name)}</div></td>
+          <td>${esc(i.source)}</td>
+          <td class="num">${i.lt} d</td>
+          <td>${covBar(i, sc)}</td>
+          <td class="num" style="color:${i.exposure<0?'var(--red)':'var(--amber)'}">${d1(i.exposure)} d</td>
+          <td class="num">${money(i.annual/12*i.cost)}<div class="sub">one month of demand</div></td></tr>`).join('')
+          || '<tr><td colspan="6" class="sub">Nothing is exposed under this scenario.</td></tr>';})()}</tbody>
+      </table></div>${covLegend}
+    </div>`;
+  }
+};
+
+/* ---- scenario helpers ---- */
+function snapshot(){
+  const its = items();
+  const units = totalSeries().reduce((a,b)=>a+b,0);
+  const rev = MONTHS.reduce((a,m)=>a+SKUS.reduce((x,s)=>x+finalOf(s.SKU,m)*s['List Price'],0),0);
+  const cogs = MONTHS.reduce((a,m)=>a+SKUS.reduce((x,s)=>x+finalOf(s.SKU,m)*s['Standard Cost']*(1+S.costPct/100),0),0);
+  const ssVal = its.reduce((a,i)=>a+i.ss*i.cost,0);
+  let plannedBuy = 0, plannedMake = 0;
+  its.forEach(i => {
+    const v = project(i).reduce((x,r)=>x+r.planned,0) * i.cost;
+    if (i.buy) plannedBuy += v; else plannedMake += v;
+  });
+  const invVal = its.reduce((a,i)=>a+i.value,0);
+  return {units, rev, cogs, gm:(rev-cogs)/rev, ssVal, plannedBuy, plannedMake, invVal,
+    exposed: its.filter(i=>i.status==='exposed').length, wc: invVal + plannedBuy};
+}
+function withState(patch, fn){
+  const keep = {demandPct:S.demandPct, ltDelay:S.ltDelay, costPct:S.costPct};
+  Object.assign(S, patch);
+  const out = fn();
+  Object.assign(S, keep);
+  return out;
+}
+const PRESETS = [
+  {demandPct:0, ltDelay:0, costPct:0},
+  {demandPct:20, ltDelay:0, costPct:0},
+  {demandPct:0, ltDelay:30, costPct:0},
+  {demandPct:0, ltDelay:0, costPct:10},
+  {demandPct:20, ltDelay:30, costPct:10}
+];
+function applyPreset(i){ Object.assign(S, PRESETS[i]); render(); }
+
+/* ============================ interactions ============================ */
+function setNum(key, v){ S[key] = +v; render(); }
+function setService(idx){ S.service = [90,95,97,98,99,99.5][+idx]; render(); }
+function setOverride(sku, m, v){
+  const n = Math.max(0, Math.round(+v || 0));
+  if (n === baseOf(sku, m)) delete S.overrides[sku+'|'+m];
+  else S.overrides[sku+'|'+m] = n;
+  render();
+}
+function resetOverrides(){ S.overrides = {}; render(); }
+
+function download(name, text){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type:'text/csv'}));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+function exportCSV(){
+  const head = ['SKU','Product', ...MONTHS.map(mLabel), 'Total'];
+  const body = SKUS.map(s => [s.SKU, '"'+s['Product Description']+'"',
+    ...MONTHS.map(m => Math.round(finalOf(s.SKU,m))),
+    Math.round(skuSeries(s.SKU).reduce((a,b)=>a+b,0))]);
+  download('everwell-demand-plan.csv', [head, ...body].map(r=>r.join(',')).join('\n'));
+}
+function exportPlanned(){
+  const head = ['Item','Description','Make or buy','Source','Lead time days','Planned qty','UOM','Unit cost','Value'];
+  const body = items().map(i => ({i, q: project(i).reduce((a,r)=>a+r.planned,0)}))
+    .filter(x => x.q > 0)
+    .map(({i,q}) => [i.id, '"'+i.name+'"', i.buy?'Buy':'Make', '"'+i.source+'"', i.lt, Math.round(q), i.uom,
+      i.cost.toFixed(4), Math.round(q*i.cost)]);
+  download('everwell-replenishment-queue.csv', [head, ...body].map(r=>r.join(',')).join('\n'));
+}
+
+/* ============================ router ============================ */
+let current = 'tower';
+function go(key){ current = key; location.hash = key; render(); window.scrollTo({top:0}); }
+
+function render(){
+  document.getElementById('rail').innerHTML =
+    '<div class="rail-h">Modules</div>' +
+    Object.entries(VIEWS).map(([k2,v]) =>
+      `<a href="#${k2}" class="${k2===current?'on':''}" onclick="event.preventDefault();go('${k2}')">
+        ${v.label}<small>${v.sub}</small></a>`).join('');
+
+  const its = items();
+  const exposed = its.filter(i=>i.status==='exposed').length;
+  const active = (S.demandPct?1:0)+(S.ltDelay?1:0)+(S.costPct?1:0);
+  document.getElementById('horizon').innerHTML = `
+    <div class="hz"><i>Planning horizon</i><b>${mLabel(MONTHS[0])} → ${mLabel(MONTHS[MONTHS.length-1])}</b></div>
+    <div class="hz"><i>Service target</i><b>${S.service}%</b></div>
+    <div class="hz"><i>Items exposed</i><b class="${exposed?'':'on'}">${exposed}</b></div>
+    <div class="hz"><i>Scenario</i><b class="${active?'on':''}">${active ? 
+      [S.demandPct?`demand ${S.demandPct>0?'+':''}${S.demandPct}%`:'',
+       S.ltDelay?`lead time +${S.ltDelay}d`:'',
+       S.costPct?`cost ${S.costPct>0?'+':''}${S.costPct}%`:''].filter(Boolean).join(' · ')
+      : 'baseline'}</b></div>`;
+
+  document.getElementById('view').innerHTML = VIEWS[current].render();
+}
+
+if (location.hash && VIEWS[location.hash.slice(1)]) current = location.hash.slice(1);
+window.addEventListener('hashchange', () => {
+  const h = location.hash.slice(1);
+  if (VIEWS[h] && h !== current){ current = h; render(); }
+});
+render();
+</script>
+</body>
+</html>
